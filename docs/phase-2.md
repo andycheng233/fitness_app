@@ -36,3 +36,11 @@
 The browser suite covers the six original phone flows and new tests for legacy backups, measurements, goals, streaks, personal records, unit conversion, offline behavior and cross-device conflict handling. Two browser profiles use simulated authentication and database responses. The local PostgreSQL test checks row ownership, denied anonymous access and stale writes. The hosted database has row-level security enabled and denies anonymous reads.
 
 Real email delivery and an authenticated round trip between physical devices still need a user account. The [Supabase default email service](https://supabase.com/docs/guides/auth/auth-smtp) restricts delivery to team members. Configure production email before inviting friends. Keep JSON exports private. No Google login, nutrition or social features are included.
+
+## Release check · 0.2.0
+
+[Source 5afa0ee](https://github.com/andycheng233/fitness_app/commit/5afa0ee) · [Pages build ae76874](https://github.com/andycheng233/fitness_app/commit/ae76874)
+
+- All 11 tests passed against the local production build and the published site. Chrome reported no manifest or installation errors. A new window reopened offline.
+- The live Supabase endpoint returned HTTP 401 for an anonymous read. The local policy checks passed.
+- A separate upgrade test loaded the previous release, saved an unfinished set, installed the new cache, reopened offline, finished the session and found the correct load in Progress. An immediate reopen can still show the previous interface. Allow the download to finish, close all Tempo windows and wait a few seconds before reopening. Do not clear site data to force an update.
