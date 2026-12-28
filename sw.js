@@ -1,6 +1,6 @@
 const prefix = "tempo-" + self.registration.scope + "-";
-const cacheName = prefix + "e62cb45fa467b1ba";
-const files = ["./apple-touch-icon.png","./assets/barlow-condensed-latin-700-italic-B90Hg2GM.woff","./assets/barlow-condensed-latin-700-italic-DjyOzRJ7.woff2","./assets/barlow-condensed-latin-700-normal-Dmwat-ge.woff","./assets/barlow-condensed-latin-700-normal-v1xN8_Wq.woff2","./assets/dm-sans-latin-ext-wght-normal-BOFOeGcA.woff2","./assets/dm-sans-latin-wght-normal-Xz1IZZA0.woff2","./assets/index-Bx060SRz.js","./assets/index-CpKkodIA.css","./assets/supabase-BZ0N5lZN.js","./icon-192.png","./icon-512.png","./icon-mask.png","./index.html","./licenses.txt","./logo.svg","./manifest.webmanifest"];
+const cacheName = prefix + "f818c31e6f2f0b73";
+const files = ["./apple-touch-icon.png","./assets/barlow-condensed-latin-700-italic-B90Hg2GM.woff","./assets/barlow-condensed-latin-700-italic-DjyOzRJ7.woff2","./assets/barlow-condensed-latin-700-normal-Dmwat-ge.woff","./assets/barlow-condensed-latin-700-normal-v1xN8_Wq.woff2","./assets/dm-sans-latin-ext-wght-normal-BOFOeGcA.woff2","./assets/dm-sans-latin-wght-normal-Xz1IZZA0.woff2","./assets/index-66Cs8Rc_.css","./assets/index-BtnseutX.js","./assets/supabase-BZ0N5lZN.js","./food-v1/brands.json","./food-v1/common.json","./icon-192.png","./icon-512.png","./icon-mask.png","./index.html","./licenses.txt","./logo.svg","./manifest.webmanifest"];
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
@@ -39,7 +39,19 @@ self.addEventListener("fetch", (event) => {
         request.mode === "navigate" ? "./index.html" : request,
         { ignoreVary: true },
       );
-      return response || fetch(request);
+      if (response) return response;
+      const network = await fetch(request);
+      if (
+        network.ok &&
+        request.url.startsWith(self.registration.scope + "food-v1/packages/")
+      ) {
+        try {
+          await cache.put(request, network.clone());
+        } catch {
+          /* A full cache must not block logging. */
+        }
+      }
+      return network;
     })(),
   );
 });
