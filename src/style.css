@@ -133,7 +133,7 @@ header,
   letter-spacing: -0.7px;
 }
 .brand svg,
-.on,
+nav button[aria-current="page"],
 .weekhead svg,
 .link,
 .today,
@@ -665,19 +665,20 @@ label.search {
 }
 .chips {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow: auto;
-  scrollbar-width: none;
   padding: 3px 0;
 }
 .chips button {
+  flex: 0 0 auto;
+  white-space: nowrap;
   border-radius: 24px;
-  padding: 0 16px;
+  padding: 0 13px;
   background: #303336;
   font-size: 14px;
   min-height: 38px;
 }
-.chips .selected {
+.chips button[aria-pressed="true"] {
   color: #12150d;
   background: var(--lime);
 }
@@ -698,13 +699,15 @@ label.search {
   button:hover {
     filter: brightness(1.12);
   }
+  nav button:not([aria-current]):hover {
+    color: white;
+  }
   .routine:hover {
     border-color: #64704d;
     transform: translateY(-2px);
   }
   .item:hover,
-  .icon:hover,
-  nav button:hover {
+  .icon:hover {
     color: var(--lime);
   }
 }

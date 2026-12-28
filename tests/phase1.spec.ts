@@ -62,6 +62,7 @@ test("offline set, rest, recovery, finish, previous, export and restore", async 
   await tap(p, "Finish");
   await tap(p, "Save workout");
   await expect(p.getByText("135 lb × 8")).toBeVisible();
+  await expect(p.locator('nav [aria-current="page"]')).toHaveText("History");
   await tap(p, "Settings");
   const dl = p.waitForEvent("download");
   await tap(p, "Export");
@@ -138,4 +139,62 @@ test("bodyweight, running distance, undo and unfinished set exclusion", async ({
   await tap(p, "Save workout");
   await expect(p.locator(".spread")).toHaveCount(2);
   await expect(p.getByText(/3.1 mi · 25:00/)).toBeVisible();
+});
+
+test("highlight follows the active tab and its detail screens", async ({
+  page: p,
+}) => {
+  const nav = p.getByRole("navigation");
+  const selected = async (name: string) => {
+    const tab = buttonInNav(name);
+    await expect(tab).toHaveCSS("color", "rgb(195, 249, 77)");
+    await expect(nav.locator('button[aria-current="page"]')).toHaveText(name);
+    await expect(nav.locator('button[aria-current="page"]')).toHaveCount(1);
+  };
+  const buttonInNav = (name: string) =>
+    nav.getByRole("button", { name, exact: true });
+  for (const width of [320, 390, 1024]) {
+    await p.setViewportSize({ width, height: 844 });
+    await buttonInNav("Routines").click();
+    await selected("Routines");
+    await tap(p, /Upper body/);
+    await selected("Routines");
+    await buttonInNav("History").click();
+    await selected("History");
+    await buttonInNav("Today").click();
+    await selected("Today");
+  }
+});
+test("exercise filters contain every label and stay within the sheet", async ({
+  page: p,
+}) => {
+  await tap(p, "Start workout");
+  const chips = p.locator(".chips");
+  for (const width of [320, 375, 390, 430, 768, 1024]) {
+    await p.setViewportSize({ width, height: 844 });
+    const overflow = await chips.evaluate((container) => {
+      const bounds = container.getBoundingClientRect();
+      return Array.from(container.querySelectorAll("button"))
+        .filter((b) => {
+          const rect = b.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(b);
+          const text = range.getBoundingClientRect();
+          return (
+            text.left < rect.left ||
+            text.right > rect.right ||
+            rect.left < bounds.left - 1 ||
+            rect.right > bounds.right + 1
+          );
+        })
+        .map((b) => b.textContent);
+    });
+    expect(overflow).toEqual([]);
+    if (process.env.SCREENSHOTS && width === 390)
+      await p.screenshot({ path: "test-results/filters.png" });
+  }
+  await chips.getByRole("button", { name: "Shoulders" }).click();
+  await expect(p.locator(".list .item").first()).toContainText("Shoulders");
+  await chips.getByRole("button", { name: "All" }).click();
+  await expect(p.locator(".list .item").first()).toContainText("Chest");
 });

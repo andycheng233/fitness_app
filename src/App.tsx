@@ -198,7 +198,7 @@ function ExercisePicker({
       <div className="chips">
         {["All", ...new Set(all.map((e) => e.group))].map((g) => (
           <button
-            className={filter === g ? "selected" : ""}
+            aria-pressed={filter === g}
             key={g}
             onClick={() => pick(g)}
           >
@@ -494,13 +494,13 @@ export default function App({ initial }: { initial: Data }) {
       ? "Routines"
       : page === "Detail"
         ? "History"
-        : "Today";
+        : page;
   const nav = (
     <nav>
       {tabs.map(([name, Icon]) => (
         <button
           key={name}
-          className={mainTab === name ? "on" : ""}
+          aria-current={mainTab === name ? "page" : undefined}
           onClick={() => go(name)}
         >
           <Icon size={20} />
