@@ -243,9 +243,18 @@ test("account setup, offline edits and reconnect on two devices", async ({
     await expect(button(second, /Rest logged/)).toBeVisible();
     await expect(button(second, "Review workout")).toBeVisible();
     await context.setOffline(true);
+    await nav(p, "Food");
+    await tap(p, "Add to Lunch");
+    await tap(p, "Quick calories");
+    await p.getByLabel("Calories (kcal)").fill("425");
+    await tap(p, "Log calories");
+    await nav(p, "Today");
     await tap(p, /Weigh in/);
     await p.getByLabel("Body weight", { exact: true }).fill("151");
     await tap(p, "Save weight");
+    await nav(second, "Food");
+    await tap(second, "+250 ml");
+    await nav(second, "Today");
     await tap(second, /Rest logged/);
     await expect
       .poll(() => Object.keys(row.payload.tracking.rests).length)
@@ -255,6 +264,10 @@ test("account setup, offline edits and reconnect on two devices", async ({
     await expect(button(p, /Rest day/)).toBeVisible();
     await second.reload();
     await expect(button(second, /151 lb/)).toBeVisible();
+    await expect(second.locator(".todayFood")).toContainText("425");
+    await expect(p.locator(".todayFood")).toContainText("250 ml");
+    expect(Object.keys(row.payload.nutrition.entries)).toHaveLength(1);
+    expect(Object.keys(row.payload.nutrition.drinks)).toHaveLength(1);
     await context.setOffline(true);
     await nav(p, "Progress");
     await tap(p, "Weigh in");

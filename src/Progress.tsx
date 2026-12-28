@@ -1,3 +1,4 @@
+import { ProgressFood } from "./NutritionProgress";
 import { Insights } from "./Insights";
 import { useState } from "react";
 import {
@@ -474,6 +475,7 @@ export function Progress({
         </div>
       </div>
       <Insights d={d} today={today} train={train} />
+      <ProgressFood d={d} today={today} />
       <div className="ranges">
         {spans.map(([label, n]) => (
           <button
@@ -723,6 +725,11 @@ export function Progress({
             {c.counts[day] === 1 ? "" : "s"}
             {t.rests[day] ? " · Rest" : ""}
             {t.weights[day] ? " · Weigh-in" : ""}
+            {Object.values(d.nutrition?.entries ?? {}).some(
+              (e) => e.day === day,
+            )
+              ? " · Food"
+              : ""}
           </small>
           <div className="legend">
             <span>Check-in</span>
@@ -730,7 +737,7 @@ export function Progress({
             <span>2+ workouts</span>
           </div>
           <small>
-            Each column runs Monday to Sunday. A workout, weigh-in or rest
+            Each column runs Monday to Sunday. A workout, meal, weigh-in or rest
             check-in counts once per day. Weekly streaks use completed workouts
             only.
           </small>

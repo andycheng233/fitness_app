@@ -1,9 +1,12 @@
+import { emptyNutrition } from "./nutrition";
+import { FoodDiary, FoodToday, type FoodPage } from "./Food";
 import { Train, TodayPlan, type Entry } from "./Train";
 import { efforts } from "./planTypes";
 import { Login, useCloud, type AccountProps } from "./cloud";
 import type { Snapshot } from "./model";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  Utensils,
   Activity,
   ArrowLeft,
   ArrowRight,
@@ -70,6 +73,7 @@ import Art from "./Art";
 type Page =
   | "Today"
   | "Routines"
+  | "Food"
   | "History"
   | "Workout"
   | "Editor"
@@ -98,6 +102,7 @@ type Modal =
 const tabs = [
   ["Today", House],
   ["Routines", Library],
+  ["Food", Utensils],
   ["History", History],
   ["Progress", ChartNoAxesCombined],
 ] as const;
@@ -299,6 +304,8 @@ export default function App({
   const [status, setStatus] = useState("Saved on device"),
     [error, fail] = useState("");
   const [entry, train] = useState<Entry>("plan");
+  const [foodPage, setFoodPage] = useState<FoodPage>("diary");
+  const [foodKey, resetFood] = useState(0);
   const [trainKey, restart] = useState(0);
   const [page, setPage] = useState<Page>(initial.active ? "Workout" : "Today");
   const [modal, show] = useState<Modal>(null);
@@ -319,7 +326,11 @@ export default function App({
     draft = editing ? editor : active;
   const rest = active?.restEnd ? Math.ceil((active.restEnd - now) / 1000) : 0;
   const close = () => show(null);
-  const go = (p: Page, target: Entry = "plan") => {
+  const go = (p: Page, target: Entry = "plan", first: FoodPage = "diary") => {
+    if (p === "Food") {
+      setFoodPage(first);
+      resetFood((x) => x + 1);
+    }
     if (p === "Routines") {
       train(target);
       restart((x) => x + 1);
@@ -749,6 +760,11 @@ export default function App({
           open={() => go("Progress")}
           save={(tracking) => commit({ tracking })}
           add={() => show("Weigh in")}
+        />
+        <FoodToday
+          d={d}
+          today={today}
+          open={(target) => go("Food", "plan", target)}
         />
         {routines(true)}
         {history(true)}
@@ -1316,12 +1332,17 @@ export default function App({
                 Replace {account ? "your synced account log" : "all local data"}
                 , including any open workout, with{" "}
                 {plural(backup.history.length, "workout")} and{" "}
-                {plural(backup.routines.length, "routine")} from this backup?
+                {plural(backup.routines.length, "routine")}, including the
+                backup’s training plans, nutrition and water logs?
               </p>
               {button(
                 "Replace local data",
                 () => {
-                  commit(backup);
+                  commit({
+                    ...backup,
+                    plans: backup.plans ?? [],
+                    nutrition: backup.nutrition ?? emptyNutrition(),
+                  });
                   go(backup.active ? "Workout" : "Today");
                   restore(null);
                   toast("Backup restored");
@@ -1530,6 +1551,16 @@ export default function App({
           </Train>
         )}
         {page === "History" && history()}
+        {page === "Food" && (
+          <FoodDiary
+            key={foodKey}
+            d={d}
+            toast={toast}
+            commit={commit}
+            today={today}
+            first={foodPage}
+          />
+        )}
         {page === "Progress" && (
           <Progress
             train={() => go("Routines")}

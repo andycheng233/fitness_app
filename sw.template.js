@@ -39,7 +39,19 @@ self.addEventListener("fetch", (event) => {
         request.mode === "navigate" ? "./index.html" : request,
         { ignoreVary: true },
       );
-      return response || fetch(request);
+      if (response) return response;
+      const network = await fetch(request);
+      if (
+        network.ok &&
+        request.url.startsWith(self.registration.scope + "food-v1/packages/")
+      ) {
+        try {
+          await cache.put(request, network.clone());
+        } catch {
+          /* A full cache must not block logging. */
+        }
+      }
+      return network;
     })(),
   );
 });

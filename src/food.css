@@ -1,0 +1,470 @@
+.food {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.food .foodCard {
+  padding: clamp(15px, 3vw, 23px);
+  margin: 14px 0;
+}
+.foodRow,
+.foodList,
+.food h3,
+.foodTabs,
+.foodDate,
+.nutritionLine,
+.energyRow,
+.todayNutrients,
+.waterQuick,
+.foodMacros,
+.foodChart,
+.foodCheck,
+.macroSplit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.foodRow,
+.foodDate,
+.foodList,
+.foodMacros {
+  justify-content: space-between;
+}
+.foodRow > *:not(.icon),
+.foodFields > *,
+.foodGrid > *,
+.foodMacros > *,
+.energyRow > div:last-child {
+  min-width: 0;
+}
+.foodRow h2 {
+  flex: 1;
+}
+.food .foodGap {
+  margin-top: 22px;
+}
+.food .foodDate {
+  margin: 16px 0 0;
+  padding: 2px 5px;
+  background: #1b1d1f;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.foodDate label:not(.secondary) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  cursor: pointer;
+  min-height: 44px;
+  margin: 0;
+  font-size: 16px;
+  color: white;
+}
+.foodDate input:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
+  height: 100%;
+}
+.foodDate label:focus-within {
+  outline: 1px solid var(--lime);
+}
+.foodDate input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.foodGrid {
+  display: grid;
+  gap: 18px;
+}
+.food .foodCaption {
+  font-weight: 800;
+  font-size: 12px;
+  text-transform: uppercase;
+  color: var(--lime);
+  letter-spacing: 1.3px;
+}
+.energyRow {
+  gap: clamp(12px, 5vw, 28px);
+  padding: 6px 0 18px;
+}
+.energyRing {
+  display: grid;
+  place-items: center;
+  width: clamp(94px, 28vw, 135px);
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+.energyRing > div {
+  border-radius: 50%;
+  width: 86%;
+  aspect-ratio: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  background: var(--card);
+}
+.energyRing strong {
+  font: italic 700 clamp(26px, 7vw, 38px)/1 "Barlow Condensed";
+}
+.food .energyRow h2 {
+  margin-top: 4px;
+  font-size: clamp(20px, 5vw, 28px);
+}
+.foodMacros {
+  border-top: 1px solid var(--line);
+  padding: 12px 0 4px;
+  gap: 14px;
+}
+.foodMacros > div,
+.todayNutrients > button,
+.waterQuick button {
+  flex: 1;
+}
+.foodMacros > div,
+.macroSplit span {
+  --tone: #bc99fc;
+}
+.foodMacros > div:nth-child(2),
+.macroSplit span:nth-child(2) {
+  --tone: #ffb363;
+}
+.foodMacros > div:nth-child(3),
+.macroSplit span:nth-child(3) {
+  --tone: #76ceeb;
+}
+.foodMacros strong {
+  display: block;
+  margin: 3px 0;
+  color: var(--tone);
+  font-size: 18px;
+}
+.foodMeter,
+.macroSplit {
+  height: 6px;
+  background: #343739;
+  border-radius: 7px;
+  overflow: hidden;
+  margin: 10px 0;
+}
+.foodMeter span,
+.macroSplit span {
+  display: block;
+  height: 100%;
+  background: var(--tone, var(--lime));
+  border-radius: 5px;
+}
+.waterCard {
+  --tone: #76ceeb;
+}
+.waterCard h3,
+.todayNutrients button:nth-child(3) strong {
+  color: #8eddfa;
+}
+.waterQuick {
+  margin-top: 16px;
+  gap: 6px;
+}
+.waterQuick button.secondary {
+  padding: 5px 2px;
+  font-size: 14px;
+  white-space: normal;
+}
+.food .logFood {
+  margin: 0;
+}
+.food .mealCard {
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+.mealTitle {
+  flex: 1;
+  justify-content: start;
+  text-align: left;
+  gap: 12px;
+  font-size: 18px;
+}
+.mealTitle svg,
+.food .icon:last-child,
+.todayFood h3 svg {
+  color: var(--lime);
+}
+.mealTitle small {
+  font-size: 13px;
+  margin-top: 0;
+}
+.food .foodList {
+  width: 100%;
+  text-align: left;
+  padding: 14px 0;
+  font-size: 15px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.foodList span {
+  min-width: 0;
+}
+.foodList > small {
+  flex-shrink: 0;
+  color: var(--lime);
+}
+.food .foodResult {
+  border-top: 1px solid var(--line);
+  gap: 6px;
+}
+.foodResult .foodList {
+  border: 0;
+  flex: 1;
+}
+.foodResult button {
+  overflow-wrap: anywhere;
+}
+.foodTabs {
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 18px 0;
+}
+.foodTabs button {
+  border-radius: 24px;
+  background: #282b2e;
+  padding: 7px 13px;
+  min-height: 40px;
+  font-size: 14px;
+}
+.foodTabs [aria-pressed="true"] {
+  background: var(--lime);
+  color: #111;
+}
+.food .tools {
+  flex-wrap: wrap;
+  justify-content: start;
+  gap: 0 20px;
+  margin: 8px 0;
+}
+.food .attribution {
+  margin: 22px 0;
+}
+.food a {
+  color: var(--lime);
+}
+.food .foodFields,
+.foodFigures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+.foodFields label:not(.secondary) {
+  margin: 10px 0;
+}
+.food .foodCheck:not(.secondary) {
+  display: flex;
+  gap: 12px;
+  cursor: pointer;
+}
+.food .foodCheck input:not([hidden]) {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--lime);
+  margin: 0;
+  flex-shrink: 0;
+}
+.food .nutritionLine {
+  flex-wrap: wrap;
+  padding: 12px 0;
+  gap: 4px 12px;
+}
+.nutritionLine strong {
+  color: var(--lime);
+  width: 100%;
+}
+.foodCenter {
+  text-align: center;
+}
+.food .foodCenter h3 {
+  display: block;
+}
+.foodFigures {
+  gap: 9px;
+  margin: 15px 0;
+}
+.foodFigures > div {
+  background: #25282a;
+  border-radius: 12px;
+  padding: 13px;
+}
+.foodFigures b {
+  font-size: 22px;
+}
+.food .foodChart {
+  gap: 2px;
+  margin-top: 18px;
+}
+.foodChart button {
+  flex: 1;
+  flex-direction: column;
+  font-size: 13px;
+  gap: 4px;
+  padding: 6px 0;
+}
+.foodChart button > div {
+  height: 90px;
+  width: 55%;
+  background: #303335;
+  position: relative;
+  border-radius: 5px;
+}
+.foodChart span,
+.foodChart i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background: var(--lime);
+  border-radius: 4px;
+}
+.foodChart i {
+  height: 2px;
+  background: #fff;
+}
+.foodChart small {
+  font-size: 11px;
+}
+.foodChart button[aria-pressed="true"] {
+  background: #393e33;
+  color: var(--lime);
+  border-radius: 8px;
+}
+.macroSplit {
+  gap: 2px;
+  height: 10px;
+}
+.food .todayFood {
+  padding-top: 8px;
+}
+.todayNutrients {
+  gap: 6px;
+  margin-top: 2px;
+}
+.todayNutrients button {
+  flex-direction: column;
+  gap: 1px;
+  border-right: 1px solid #3c3f40;
+}
+.todayNutrients button:last-child {
+  border: 0;
+}
+.todayNutrients button:nth-child(2) strong {
+  color: #c6a6ff;
+}
+.todayNutrients small {
+  font-size: 13px;
+}
+.todayFood > small {
+  text-align: center;
+  margin-top: 10px;
+}
+.food button.wide {
+  white-space: normal;
+  line-height: 1.35;
+}
+@media (min-width: 820px) {
+  .foodGrid {
+    grid-template-columns: 1fr 1.12fr;
+    gap: 28px;
+  }
+  .foodGrid > div:nth-child(2) {
+    padding-top: 10px;
+  }
+  .food .foodDate {
+    max-width: 475px;
+    margin: 12px auto;
+  }
+  .food .todayFood {
+    display: flex;
+    gap: 32px;
+    align-items: center;
+    padding: 14px 20px;
+  }
+  .todayFood .foodRow {
+    gap: 18px;
+  }
+  .todayFood .todayNutrients {
+    flex: 1;
+  }
+  .todayFood > small {
+    max-width: 170px;
+  }
+}
+@media (max-width: 980px) and (min-width: 651px) {
+  nav {
+    gap: 4px;
+    margin: 0;
+  }
+  nav button {
+    gap: 5px;
+    font-size: 13px;
+    padding: 0 5px;
+  }
+  .head .brand {
+    font-size: 24px;
+  }
+  .head .brand svg {
+    width: 28px;
+  }
+}
+@media (max-width: 650px) {
+  nav button {
+    padding: 0 2px;
+  }
+}
+@media (max-width: 375px) {
+  .food h3 {
+    font-size: 16px;
+  }
+  .food .foodCard {
+    padding: 12px;
+  }
+  .food .foodRow {
+    gap: 5px;
+  }
+  .food .icon {
+    width: 36px;
+  }
+  .food .mealTitle {
+    gap: 6px;
+    font-size: 16px;
+  }
+  .food .foodFields {
+    gap: 0 8px;
+  }
+  .food .foodFields label {
+    font-size: 13px;
+  }
+  .todayNutrients strong,
+  .foodMacros strong {
+    font-size: 15px;
+  }
+  .todayNutrients small,
+  .foodMacros small,
+  .food .waterQuick button {
+    font-size: 12px;
+  }
+  .food .foodMacros {
+    gap: 5px;
+  }
+  .foodChart small {
+    font-size: 10px;
+  }
+  .food .foodTabs button {
+    font-size: 13px;
+    padding: 7px 10px;
+  }
+}

@@ -1,3 +1,4 @@
+import { emptyNutrition } from "./nutrition";
 import type { Data } from "./model";
 
 // PostgreSQL jsonb does not preserve object key order.
@@ -58,8 +59,21 @@ export function merge(b: Data, l: Data, r: Data): Data {
     name: choose(x.name, y.name, z.name),
     target: choose(x.target, y.target, z.target),
   };
+  const base = b.nutrition ?? emptyNutrition(),
+    local = l.nutrition ?? emptyNutrition(),
+    remote = r.nutrition ?? emptyNutrition();
+  const nutrition =
+    l.nutrition || r.nutrition
+      ? {
+          entries: byKey(base.entries, local.entries, remote.entries),
+          drinks: byKey(base.drinks, local.drinks, remote.drinks),
+          saved: byKey(base.saved, local.saved, remote.saved),
+          profiles: byKey(base.profiles, local.profiles, remote.profiles),
+        }
+      : undefined;
   const plans = choose(b.plans, l.plans, r.plans);
   return {
+    ...(nutrition ? { nutrition } : {}),
     ...(plans ? { plans } : {}),
     revision: l.revision,
     unit: choose(b.unit, l.unit, r.unit),

@@ -22,6 +22,7 @@ export default defineConfig({
           .map(
             (f) => f.parentPath.slice(4).replaceAll("\\", "/") + "/" + f.name,
           )
+          .filter((path) => !path.startsWith("/food-v1/packages/"))
           .sort();
         const source = readFileSync("sw.template.js", "utf8");
         const version = createHash("sha256").update(source);

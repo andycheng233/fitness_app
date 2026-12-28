@@ -67,6 +67,8 @@ export function consistency(d: Data, today: string) {
     counts: Record<string, number> = {},
     weeks: Record<string, number> = {};
   const days = new Set([...Object.keys(t.weights), ...Object.keys(t.rests)]);
+  for (const entry of Object.values(d.nutrition?.entries ?? {}))
+    days.add(entry.day);
   for (const h of d.history) {
     const key = loggedDay(h),
       w = monday(key);

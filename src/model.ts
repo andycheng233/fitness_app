@@ -1,3 +1,4 @@
+import { type Nutrition, validateNutrition } from "./nutrition";
 import { validatePlans, type Program, type CheckIn } from "./planTypes";
 import { defaults, dayKey, validateTracking, type Tracking } from "./stats";
 import Dexie, { type Table } from "dexie";
@@ -39,6 +40,7 @@ export type Session = Routine & {
   notes: string;
 };
 export type Data = {
+  nutrition?: Nutrition;
   plans?: Program[];
   tracking: Tracking;
   revision: number;
@@ -373,6 +375,7 @@ export function validateBackup(raw: unknown): Data {
   const next = upgrade(d);
   validateTracking(next.tracking);
   validatePlans(next.plans);
+  validateNutrition(next.nutrition);
   for (const h of next.history)
     if (
       !h.day ||

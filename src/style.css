@@ -612,6 +612,7 @@ input.titleInput {
   font-size: 14px;
 }
 .toast {
+  pointer-events: none;
   background: white;
   color: #141619;
   font-weight: 700;
