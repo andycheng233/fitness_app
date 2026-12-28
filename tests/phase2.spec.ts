@@ -231,9 +231,17 @@ test("account setup, offline edits and reconnect on two devices", async ({
     await tap(p, "Copy my log and sync");
     await expect(button(p, "Synced")).toBeVisible();
     expect(Object.keys(row.payload.tracking.rests)).toHaveLength(1);
+    await tap(p, "Build my plan");
+    await tap(p, "Continue");
+    await tap(p, "Continue");
+    await tap(p, "Preview plan");
+    await tap(p, "Use this plan");
+    await expect.poll(() => row.payload.plans?.length).toBe(1);
+    await nav(p, "Today");
     const second = await other.newPage();
     await login(second);
     await expect(button(second, /Rest logged/)).toBeVisible();
+    await expect(button(second, "Review workout")).toBeVisible();
     await context.setOffline(true);
     await tap(p, /Weigh in/);
     await p.getByLabel("Body weight", { exact: true }).fill("151");

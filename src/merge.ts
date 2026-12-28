@@ -58,7 +58,9 @@ export function merge(b: Data, l: Data, r: Data): Data {
     name: choose(x.name, y.name, z.name),
     target: choose(x.target, y.target, z.target),
   };
+  const plans = choose(b.plans, l.plans, r.plans);
   return {
+    ...(plans ? { plans } : {}),
     revision: l.revision,
     unit: choose(b.unit, l.unit, r.unit),
     rest: choose(b.rest, l.rest, r.rest),

@@ -155,10 +155,10 @@ test("highlight follows the active tab and its detail screens", async ({
     nav.getByRole("button", { name, exact: true });
   for (const width of [320, 390, 1024]) {
     await p.setViewportSize({ width, height: 844 });
-    await buttonInNav("Routines").click();
-    await selected("Routines");
+    await buttonInNav("Train").click();
+    await selected("Train");
     await tap(p, /Upper body/);
-    await selected("Routines");
+    await selected("Train");
     await buttonInNav("History").click();
     await selected("History");
     await buttonInNav("Today").click();

@@ -1,0 +1,316 @@
+.training {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.training .trainCard {
+  padding: clamp(15px, 3vw, 24px);
+  margin: 14px 0;
+}
+.trainRow,
+.launch,
+.kicker,
+.choices,
+.launchActions,
+.dayFields,
+.training summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.trainRow,
+.launch {
+  justify-content: space-between;
+}
+.trainRow {
+  margin: 10px 0;
+}
+.trainRow > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.trainRow > div:first-child {
+  flex: 1;
+}
+.training .trainCard h3:not(.trainRow h3) {
+  margin-top: 20px;
+}
+.training .kicker {
+  font-size: 12px;
+  letter-spacing: 1.3px;
+  color: var(--lime);
+  font-weight: 800;
+  text-transform: uppercase;
+  margin-bottom: 9px;
+  gap: 7px;
+}
+.launchActions {
+  flex: 1 1 310px;
+  max-width: 460px;
+}
+.launchActions button {
+  flex: 1 1 135px;
+  font-size: 14px;
+  padding: 12px 6px;
+  line-height: 1.2;
+  white-space: normal;
+}
+.training .choices,
+.choices {
+  gap: 6px;
+  margin: 10px 0;
+  max-width: 100%;
+}
+.choices button {
+  color: #d5d8d9;
+  background: #272a2c;
+  border: 1px solid #373b3e;
+  font-size: 14px;
+  border-radius: 22px;
+  min-height: 42px;
+  padding: 8px 13px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.choices.compact button {
+  min-height: 36px;
+  font-size: 13px;
+  padding: 6px 10px;
+}
+.choices button[aria-pressed="true"] {
+  background: #324024;
+  border-color: #9ac441;
+  color: var(--lime);
+}
+.training details {
+  margin: 12px 0;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.training details:last-child:first-child {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.training summary {
+  cursor: pointer;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 700;
+  flex-wrap: nowrap;
+}
+.training summary::after {
+  content: "+";
+  color: var(--lime);
+  margin-left: auto;
+  font-size: 22px;
+}
+.training details[open] > summary::after {
+  content: "−";
+}
+.training .trainFields,
+.dayFields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.trainFields label,
+.training select,
+.training input,
+.training textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+.training .dayFields {
+  grid-template-columns: 34px 1fr minmax(85px, 32%);
+  gap: 7px;
+  margin-top: 9px;
+  font-size: 14px;
+}
+.dayFields select,
+.dayFields input:not([hidden]) {
+  margin: 0;
+  padding: 10px 6px;
+  height: 46px;
+}
+.training .warning {
+  color: #ffd089;
+  margin: 12px 0;
+}
+.training .link.subtle {
+  color: #bbc0c5;
+  font-size: 13px;
+}
+.training .accent,
+.accent {
+  color: var(--lime);
+}
+.training .capitalize {
+  text-transform: capitalize;
+}
+.movementList {
+  max-height: 380px;
+  overflow: auto;
+}
+.movementList > div {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.training .scheduleDay {
+  display: grid;
+  grid-template-columns: 43px 1fr 18px;
+  gap: 14px;
+  width: 100%;
+  align-items: center;
+  min-height: 75px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  padding: 10px 0;
+}
+.scheduleDay > div {
+  min-width: 0;
+}
+.training .dayBadge {
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #aeb5bb;
+}
+.dayBadge b {
+  font-size: 19px;
+  display: block;
+  color: #e5e8ea;
+}
+.training .currentDay .dayBadge {
+  background: var(--lime);
+  color: #141511;
+  border-radius: 11px;
+  padding: 5px 0;
+}
+.currentDay .dayBadge b {
+  color: inherit;
+}
+.training .weekTitle {
+  text-align: center;
+}
+.training .weekTitle h2 {
+  font-size: 21px;
+}
+.training button.wide {
+  white-space: normal;
+  line-height: 1.3;
+}
+.effort {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.effort .choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.effort .choices button {
+  font-size: clamp(11px, 3.3vw, 14px);
+  padding: 5px 2px;
+}
+@media (min-width: 800px) {
+  .planGrid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 20px;
+  }
+  .planGrid > * {
+    min-width: 0;
+  }
+}
+@media (max-width: 500px) {
+  .training .trainCard {
+    padding: 15px;
+  }
+  .training .trainRow h1 {
+    font-size: 31px;
+  }
+  .training .trainRow .primary,
+  .training .trainRow .secondary {
+    padding: 10px 14px;
+  }
+  .training .trainRow .icon {
+    width: 33px;
+  }
+  .training .weekTitle h2 {
+    font-size: 18px;
+  }
+  .training .trainFields select {
+    padding: 12px 7px;
+  }
+}
+.insightTabs,
+.muscleCounts,
+.reviewStats,
+.anatomy {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.insightTabs button {
+  padding: 9px 4px;
+  font-size: 14px;
+  line-height: 1.25;
+  white-space: normal;
+}
+.insightTabs button[aria-pressed="true"],
+.muscleCounts button[aria-pressed="true"] {
+  background: #324024;
+  color: var(--lime);
+}
+.anatomy {
+  max-width: 335px;
+  width: 100%;
+  margin: 0 auto;
+  align-self: center;
+}
+.anatomy svg {
+  width: 100%;
+  max-height: 310px;
+}
+.muscleCounts {
+  gap: 5px;
+}
+.muscleCounts button,
+.reviewStats > div {
+  justify-content: space-between;
+  font-size: 14px;
+  background: #25292c;
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+.reviewStats > div {
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.reviewStats strong {
+  font-size: 24px;
+}
+.mapGrid {
+  display: grid;
+  align-items: center;
+  gap: 20px;
+  margin: 20px 0;
+}
+@media (min-width: 750px) {
+  .mapGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .reviewStats {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (max-width: 370px) {
+  .insightTabs button,
+  .muscleCounts button {
+    font-size: 12px;
+    padding: 7px 5px;
+  }
+}

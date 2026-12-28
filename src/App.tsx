@@ -1,3 +1,5 @@
+import { Train, TodayPlan, type Entry } from "./Train";
+import { efforts } from "./planTypes";
 import { Login, useCloud, type AccountProps } from "./cloud";
 import type { Snapshot } from "./model";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -296,6 +298,8 @@ export default function App({
     queue = useRef(Promise.resolve());
   const [status, setStatus] = useState("Saved on device"),
     [error, fail] = useState("");
+  const [entry, train] = useState<Entry>("plan");
+  const [trainKey, restart] = useState(0);
   const [page, setPage] = useState<Page>(initial.active ? "Workout" : "Today");
   const [modal, show] = useState<Modal>(null);
   const [editor, edit] = useState<Routine | null>(null),
@@ -315,7 +319,11 @@ export default function App({
     draft = editing ? editor : active;
   const rest = active?.restEnd ? Math.ceil((active.restEnd - now) / 1000) : 0;
   const close = () => show(null);
-  const go = (p: Page) => {
+  const go = (p: Page, target: Entry = "plan") => {
+    if (p === "Routines") {
+      train(target);
+      restart((x) => x + 1);
+    }
     close();
     setPage(p);
     top();
@@ -438,7 +446,16 @@ export default function App({
       restEnd: 0,
       name: r?.name || title(),
       notes: "",
-      blocks: r ? r.blocks.map((b) => prepare(d, b, r.unit, d.unit)) : [],
+      ...(r?.slotId && !("end" in r)
+        ? { slotId: r.slotId, ...(r.checkIn ? { checkIn: r.checkIn } : {}) }
+        : {}),
+      blocks: r
+        ? r.blocks.map((b) => {
+            if (r.slotId && !("end" in r)) return b;
+            const { effort, target, reason, expected, ceiling, ...base } = b;
+            return prepare(d, base, r.unit, d.unit);
+          })
+        : [],
     };
     tick(Date.now());
     commit({ active: s });
@@ -534,7 +551,7 @@ export default function App({
           onClick={() => go(name)}
         >
           <Icon size={20} />
-          {name}
+          {name === "Routines" ? "Train" : name}
         </button>
       ))}
     </nav>
@@ -725,6 +742,7 @@ export default function App({
             </div>
           </section>
         </div>
+        <TodayPlan d={d} today={today} open={(v) => go("Routines", v)} />
         <QuickStats
           d={d}
           today={today}
@@ -759,6 +777,11 @@ export default function App({
             <Ellipsis />
           </button>
         </header>
+        {!editing && b.target && (
+          <small className="accent">
+            {b.target} · {b.reason}
+          </small>
+        )}
         {b.note && <p>{b.note}</p>}
         <div
           className={
@@ -886,6 +909,24 @@ export default function App({
         >
           <Plus size={17} /> Add set
         </button>
+        {!editing && (
+          <div className="effort">
+            <small>Effort · optional</small>
+            <div className="choices">
+              {efforts.map((v) => (
+                <button
+                  key={v}
+                  aria-pressed={b.effort === v}
+                  onClick={() =>
+                    updateBlock(i, { ...b, effort: b.effort === v ? "" : v })
+                  }
+                >
+                  {v}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
     );
   }
@@ -1007,6 +1048,12 @@ export default function App({
             Best load · {personal.join(", ")}
           </p>
         )}
+        {h?.checkIn && (
+          <p>
+            Energy · {h.checkIn.energy} / Sleep · {h.checkIn.sleep} / Soreness ·{" "}
+            {h.checkIn.soreness} / Motivation · {h.checkIn.motivation}
+          </p>
+        )}
         {h?.notes && <p>{h.notes}</p>}
         <div className="actions">
           <button className="primary" onClick={() => start(r)}>
@@ -1023,6 +1070,7 @@ export default function App({
             <h3>{b.name}</h3>
             <small>{modes[b.mode]}</small>
             {b.note && <p>{b.note}</p>}
+            {h && b.effort && <small>Effort · {b.effort}</small>}
             {b.sets.map((s, j) => (
               <div className="spread" key={j}>
                 <span>{s.warm ? "Warm-up" : "Set " + (j + 1)}</span>
@@ -1469,10 +1517,22 @@ export default function App({
           </button>
         )}
         {page === "Today" && home()}
-        {page === "Routines" && routines()}
+        {page === "Routines" && (
+          <Train
+            key={trainKey}
+            entry={entry}
+            d={d}
+            today={today}
+            start={start}
+            commit={commit}
+          >
+            {routines()}
+          </Train>
+        )}
         {page === "History" && history()}
         {page === "Progress" && (
           <Progress
+            train={() => go("Routines")}
             d={d}
             today={today}
             goals={() => show("Profile & goals")}

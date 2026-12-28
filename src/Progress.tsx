@@ -1,3 +1,4 @@
+import { Insights } from "./Insights";
 import { useState } from "react";
 import {
   Flame,
@@ -385,6 +386,7 @@ const spans = [
   ["All", 0],
 ] as const;
 export function Progress({
+  train,
   d,
   today,
   add,
@@ -394,6 +396,7 @@ export function Progress({
   today: string;
   add: () => void;
   goals: () => void;
+  train: () => void;
 }) {
   const [range, setRange] = useState<number>(30),
     [selected, pick] = useState(""),
@@ -470,6 +473,7 @@ export function Progress({
           <small>This week</small>
         </div>
       </div>
+      <Insights d={d} today={today} train={train} />
       <div className="ranges">
         {spans.map(([label, n]) => (
           <button

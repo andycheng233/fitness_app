@@ -1,3 +1,4 @@
+import { validatePlans, type Program, type CheckIn } from "./planTypes";
 import { defaults, dayKey, validateTracking, type Tracking } from "./stats";
 import Dexie, { type Table } from "dexie";
 
@@ -12,8 +13,23 @@ export type Mode = keyof typeof modes;
 export type Unit = "lb" | "kg";
 export type Exercise = { name: string; group: string; mode: Mode };
 export type Row = { a: string; b: string; warm: boolean; done: boolean };
-export type Block = Exercise & { sets: Row[]; note: string };
-export type Routine = { id: string; name: string; blocks: Block[]; unit: Unit };
+export type Block = Exercise & {
+  effort?: string;
+  target?: string;
+  reason?: string;
+  expected?: number;
+  ceiling?: number;
+  sets: Row[];
+  note: string;
+};
+export type Routine = {
+  slotId?: string;
+  checkIn?: CheckIn;
+  id: string;
+  name: string;
+  blocks: Block[];
+  unit: Unit;
+};
 export type Session = Routine & {
   day?: string;
   zone?: string;
@@ -23,6 +39,7 @@ export type Session = Routine & {
   notes: string;
 };
 export type Data = {
+  plans?: Program[];
   tracking: Tracking;
   revision: number;
   unit: Unit;
@@ -79,6 +96,39 @@ const groups: [string, Mode, string][] = [
     "Timed",
     "time",
     "Jump Rope|Yoga|Stretching|Mobility|Basketball|Stair Climber|Rest|Interval",
+  ],
+  [
+    "Bodyweight",
+    "body",
+    "Incline Push-Up|Knee Push-Up|Close-Grip Push-Up|Pike Push-Up|Prone Y Raise|Reverse Snow Angel|Split Squat|Reverse Lunge|Single-Leg Glute Bridge|Standing Calf Raise|Bird Dog|Step Back Squat|Superman|Scapular Push-Up",
+  ],
+  [
+    "Legs",
+    "lift",
+    "Dumbbell Romanian Deadlift|Dumbbell Split Squat|Dumbbell Calf Raise|Dumbbell Front Squat|Kettlebell Deadlift|Kettlebell Squat",
+  ],
+  ["Chest", "lift", "Dumbbell Floor Press|Cable Chest Press"],
+  ["Back", "lift", "Single Arm Cable Row|Kettlebell Row"],
+  [
+    "Shoulders",
+    "lift",
+    "Shoulder Press Machine|Cable Lateral Raise|Kettlebell Press",
+  ],
+  ["Arms", "lift", "Cable Curl|Dumbbell Triceps Extension"],
+  [
+    "Bands",
+    "body",
+    "Band Row|Band Chest Press|Band Curl|Band Squat|Band Pull-Apart|Band Press|Band Glute Bridge",
+  ],
+  [
+    "Mobility",
+    "time",
+    "Cat-Cow|Hip Circles|Shoulder Circles|Ankle Rocks|Thoracic Rotations|Hip Rotations|Wrist Circles",
+  ],
+  [
+    "Sport",
+    "time",
+    "Badminton|Tennis|Soccer|Volleyball|Pickleball|Dance|Pilates|Boxing|Climbing|Jog|Brisk Walk|March in Place",
   ],
 ];
 export const catalog = groups.flatMap(([group, mode, names]) =>
@@ -274,12 +324,26 @@ export function validateBackup(raw: unknown): Data {
   const routine = (r: Routine, finished = false) =>
     str(r.id) &&
     str(r.name) &&
+    (r.slotId === undefined || str(r.slotId)) &&
+    (r.checkIn === undefined ||
+      [
+        r.checkIn.energy,
+        r.checkIn.soreness,
+        r.checkIn.sleep,
+        r.checkIn.motivation,
+      ].every(str)) &&
     unit(r.unit) &&
     Array.isArray(r.blocks) &&
     r.blocks.every(
       (b: Block) =>
         ex(b) &&
         str(b.note) &&
+        [b.effort, b.target, b.reason].every(
+          (v) => v === undefined || str(v),
+        ) &&
+        [b.expected, b.ceiling].every(
+          (v) => v === undefined || Number.isFinite(v),
+        ) &&
         Array.isArray(b.sets) &&
         b.sets.length &&
         b.sets.every(
@@ -308,6 +372,7 @@ export function validateBackup(raw: unknown): Data {
     throw Error("Invalid backup");
   const next = upgrade(d);
   validateTracking(next.tracking);
+  validatePlans(next.plans);
   for (const h of next.history)
     if (
       !h.day ||
