@@ -13,7 +13,7 @@
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.2.0",
     "@fontsource/barlow-condensed": "^5.2.0",
-    "@supabase/supabase-js": "^2.95.3",
+    "@supabase/supabase-js": "2.95.3",
     "dexie": "^4.2.0",
     "lucide-react": "^0.554.0",
     "react": "^19.2.0",
