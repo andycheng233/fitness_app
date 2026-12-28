@@ -16,7 +16,13 @@ import { merge, Conflict, sameLog } from "./merge";
 import App from "./App";
 
 const supabase = createClient(projectURL, publicKey, {
-  auth: { storageKey: "tempo-auth-v1", flowType: "pkce" },
+  auth: {
+    storageKey: "tempo-auth-v1",
+    flowType: "pkce",
+    detectSessionInUrl: true,
+    persistSession: true,
+    autoRefreshToken: true,
+  },
 });
 type Account = { uid: string; email: string };
 async function remote(uid: string): Promise<Snapshot | null> {
@@ -44,12 +50,61 @@ async function write(
   if (result.error) throw result.error;
   return next;
 }
+// The public Auth settings endpoint lets an installed copy detect provider
+// activation without a new build. No client secret belongs in Tempo.
+function useGoogleProvider() {
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    async function check() {
+      if (!navigator.onLine) return;
+      try {
+        const r = await fetch(projectURL + "/auth/v1/settings", {
+          headers: { apikey: publicKey },
+          signal: controller.signal,
+          cache: "no-store",
+        });
+        if (r.ok) setEnabled((await r.json()).external?.google === true);
+      } catch {
+        /* Email and local logging are still available. */
+      }
+    }
+    void check();
+    window.addEventListener("online", check);
+    return () => {
+      controller.abort();
+      window.removeEventListener("online", check);
+    };
+  }, []);
+  return enabled;
+}
+
 export function Login() {
+  const google = useGoogleProvider();
   const [signup, create] = useState(false),
     [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
     [message, note] = useState(""),
     [busy, wait] = useState(false);
+  async function signInWithGoogle() {
+    if (busy) return;
+    if (!navigator.onLine) {
+      note("Connect to the internet before signing in.");
+      return;
+    }
+    wait(true);
+    note("");
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: new URL("./", window.location.href).href },
+      });
+      if (error) throw error;
+    } catch {
+      note("Could not start Google sign-in. Try again or use email.");
+      wait(false);
+    }
+  }
   return (
     <form
       onSubmit={async (e) => {
@@ -78,6 +133,41 @@ export function Login() {
         Sync your log across devices. Signing in keeps your device-only log
         separate until you choose to copy it.
       </p>
+      {google && (
+        <>
+          <button
+            type="button"
+            className="googleLogin wide"
+            disabled={busy}
+            onClick={signInWithGoogle}
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path
+                fill="#4285F4"
+                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.57c2.08-1.92 3.27-4.74 3.27-8.09Z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 23c2.97 0 5.46-.98 7.29-2.66l-3.57-2.76c-.98.66-2.23 1.05-3.72 1.05-2.86 0-5.29-1.93-6.16-4.53H2.16v2.84A11 11 0 0 0 12 23Z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.16a11 11 0 0 0 0 9.88l3.68-2.84Z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 5.37c1.62 0 3.07.56 4.21 1.64l3.15-3.15A10.55 10.55 0 0 0 12 1a11 11 0 0 0-9.84 6.06L5.84 9.9C6.71 7.3 9.14 5.37 12 5.37Z"
+              />
+            </svg>
+            Continue with Google
+          </button>
+          <small className="loginHelp">
+            Stay signed in on this device until you sign out or your session
+            expires.
+          </small>
+          <div className="loginDivider">or use email</div>
+        </>
+      )}
       <label>
         Email
         <input
@@ -125,11 +215,21 @@ export function Login() {
   );
 }
 
+// Show a local recovery message for a cancelled or failed return. Never render
+// callback parameters, which can include provider details or one-time codes.
+const callback = new URL(location.href);
+const returning =
+  callback.searchParams.has("code") ||
+  callback.searchParams.has("error") ||
+  new URLSearchParams(callback.hash.slice(1)).has("error");
 export function Root() {
+  const [dismissed, dismiss] = useState(false);
   const [account, set] = useState<Account | null | undefined>();
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       const user = session?.user;
+      if (returning && _event === "INITIAL_SESSION")
+        history.replaceState(null, "", location.pathname);
       set((prev) =>
         prev && prev.uid === user?.id
           ? prev
@@ -141,7 +241,22 @@ export function Root() {
     return () => data.subscription.unsubscribe();
   }, []);
   if (account === undefined) return <main>Opening Tempo…</main>;
-  return <Load key={account?.uid ?? "local"} account={account} />;
+  return (
+    <>
+      {returning && !dismissed && !account && (
+        <aside className="loginWarning" role="status">
+          <span>
+            Sign-in didn’t finish. Try again from Settings in the same browser
+            or installed app.
+          </span>
+          <button type="button" className="link" onClick={() => dismiss(true)}>
+            Dismiss
+          </button>
+        </aside>
+      )}
+      <Load key={account?.uid ?? "local"} account={account} />
+    </>
+  );
 }
 const logout = async () => {
   const { error } = await supabase.auth.signOut({ scope: "local" });

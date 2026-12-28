@@ -994,3 +994,39 @@ label.search {
     overflow: auto;
   }
 }
+.googleLogin {
+  color: #1f1f1f;
+  background: #fff;
+  border: 1px solid #747775;
+  border-radius: 12px;
+  min-height: 48px;
+  font-weight: 600;
+  font-size: 15px;
+  margin-top: 0;
+}
+.loginHelp {
+  text-align: center;
+  margin: 10px auto 16px;
+}
+.loginDivider,
+.loginWarning {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+.loginDivider {
+  color: var(--dim);
+}
+.loginDivider:before,
+.loginDivider:after {
+  content: "";
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}
+.loginWarning {
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top) + 12px) var(--pad) 12px;
+  background: var(--card);
+}

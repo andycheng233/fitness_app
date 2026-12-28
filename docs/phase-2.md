@@ -45,3 +45,9 @@ Real email delivery and an authenticated round trip between physical devices sti
 - The live Supabase endpoint returned HTTP 401 for an anonymous read. The local policy checks passed.
 - A separate upgrade test loaded the previous release, saved an unfinished set, installed the new cache, reopened offline, finished the session and found the correct load in Progress. An immediate reopen can still show the previous interface. Allow the download to finish, close all Tempo windows and wait a few seconds before reopening. Do not clear site data to force an update.
 - A transaction on the hosted database verified insert, update and readback for a synthetic owner, rejected an outdated version, and blocked a second synthetic user from reading or updating that log. The transaction was rolled back. It used no personal workout data or email login.
+
+## Google sign-in follow-up
+
+The account screen checks Supabase’s provider settings when it opens. Once Google is enabled, **Continue with Google** starts an OAuth redirect to the project's Google provider. The first sign-in requires account selection or consent as requested by Google. Tempo restores and refreshes the saved session on later launches in the same installation. Signing out leaves the app signed out. Cloud log setup still asks before copying any workouts. No Google client secret belongs in this repository.
+
+The simulated browser flow covers the return to the app, session restoration, sign-out, a cancelled redirect and email fallback. Google Cloud client setup and a real consent round trip are separate checks.
