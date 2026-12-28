@@ -1,3 +1,4 @@
+import { defaults, dayKey, validateTracking, type Tracking } from "./stats";
 import Dexie, { type Table } from "dexie";
 
 export const modes = {
@@ -14,12 +15,15 @@ export type Row = { a: string; b: string; warm: boolean; done: boolean };
 export type Block = Exercise & { sets: Row[]; note: string };
 export type Routine = { id: string; name: string; blocks: Block[]; unit: Unit };
 export type Session = Routine & {
+  day?: string;
+  zone?: string;
   start: number;
   end: number;
   restEnd: number;
   notes: string;
 };
 export type Data = {
+  tracking: Tracking;
   revision: number;
   unit: Unit;
   rest: number;
@@ -99,6 +103,7 @@ const preset = (name: string, items: string[]): Routine => ({
   ),
 });
 export const initial = (): Data => ({
+  tracking: defaults(),
   revision: 0,
   unit: "lb",
   rest: 90,
@@ -199,34 +204,63 @@ export const count = (s: Routine) =>
 export const completed = (s: Session) =>
   s.blocks.flatMap((b) => b.sets).filter((r) => r.done).length;
 export function records(s: Session, history: Session[]) {
-  const best = (sets: Row[]) =>
-    Math.max(0, ...sets.filter((r) => !r.warm).map((r) => Number(r.a)));
-  return s.blocks
-    .filter(
-      (b) =>
-        b.mode === "lift" &&
-        best(b.sets) > 0 &&
-        best(b.sets) > best(previous({ history }, b, s.unit)),
-    )
-    .map((b) => b.name);
+  const best = new Map<string, number>();
+  for (const h of history)
+    for (const b of h.blocks)
+      if (b.mode === "lift") {
+        for (const r of b.sets)
+          if (r.done && !r.warm)
+            best.set(
+              b.name,
+              Math.max(
+                best.get(b.name) ?? 0,
+                +convert(r.a, "lift", h.unit, s.unit),
+              ),
+            );
+      }
+  return [
+    ...new Set(
+      s.blocks
+        .filter(
+          (b) =>
+            b.mode === "lift" &&
+            b.sets.some(
+              (r) => r.done && !r.warm && +r.a > (best.get(b.name) ?? 0),
+            ),
+        )
+        .map((b) => b.name),
+    ),
+  ];
 }
-
+export function upgrade(d: Data): Data {
+  return {
+    ...d,
+    tracking: d.tracking ?? defaults(),
+    history: d.history.map((h) => (h.day ? h : { ...h, day: dayKey(h.end) })),
+  };
+}
 // One atomic snapshot keeps a finished workout and removal of the live draft together.
 const db = new Dexie("tempo-workout-v1");
 db.version(1).stores({ state: "key" });
-const state: Table<{ key: string; data: Data }, string> = db.table("state");
-export async function read() {
-  return (await state.get("local"))?.data ?? initial();
+export type Snapshot = { version: string; payload: Data };
+export type Stored = { key: string; data: Data; base?: Snapshot };
+const state: Table<Stored, string> = db.table("state");
+export async function read(key = "local"): Promise<Stored> {
+  const record = await state.get(key);
+  return { ...record, key, data: upgrade(record?.data ?? initial()) };
 }
-export async function save(data: Data) {
+export async function save(data: Data, key = "local", base?: Snapshot) {
   await db.transaction("rw", state, async () => {
-    const stored = await state.get("local");
+    const stored = await state.get(key);
     if ((stored?.data.revision ?? 0) !== data.revision - 1)
       throw Error(
         "Another window edited this log. Reopen the app to see the latest save.",
       );
-    await state.put({ key: "local", data });
+    await state.put({ key, data, base: base ?? stored?.base });
   });
+}
+export async function clearSignedInCache(key: string) {
+  if (key.startsWith("account:")) await state.delete(key);
 }
 export function validateBackup(raw: unknown): Data {
   const d = raw as Data;
@@ -272,5 +306,14 @@ export function validateBackup(raw: unknown): Data {
     !(d.active === null || session(d.active))
   )
     throw Error("Invalid backup");
-  return d;
+  const next = upgrade(d);
+  validateTracking(next.tracking);
+  for (const h of next.history)
+    if (
+      !h.day ||
+      !/^\d{4}-\d\d-\d\d$/.test(h.day) ||
+      !Number.isFinite(Date.parse(h.day))
+    )
+      throw Error("Invalid workout date");
+  return next;
 }

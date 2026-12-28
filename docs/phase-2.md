@@ -1,0 +1,38 @@
+# Phase 2 · Accounts, progress and consistency
+
+**December 28, 2026 · Implementation log** · [Open Tempo](https://andycheng233.github.io/fitness_app/)
+
+## Using the release
+
+1. Open Tempo from the home-screen icon while online. After the update downloads, close all Tempo windows and reopen. Keep the installation that contains your workouts.
+2. Use Settings → Export to keep a private JSON backup. You can continue using Tempo without an account.
+3. To sync, open Settings → Sign in or create account → Create a new account. Use the email associated with your Supabase organization. Confirm the email, then return to the original installation and sign in. If confirmation opens an empty browser log, leave the setup screen there and finish on your phone.
+4. On that phone, choose **Copy my log and sync**. This copies workouts, routines, notes, measurements, goals, preferences and any open workout. The original device-only copy remains separate and appears again after sign-out. Do not start a fresh cloud log from another device first.
+5. Wait for **Synced** before switching devices. Sign in on a second device with the same account to load the cloud copy. Existing accounts load their cloud log without merging an unrelated guest log.
+6. Set your commitment under Progress → Edit goals. Log a weight from Today or Progress. To correct a reading, select its original date. Mark a rest day on Today.
+
+## 2A · Accounts and sync
+
+- Created the Tempo Supabase project in US East on the free tier. Set the authentication return URL to the GitHub Pages app and chose email and password. No Google Cloud setup or billing change.
+- Added owner-only access policies, an account-specific local cache, a separate guest log, and a version check on cloud writes. Only the publishable key is used by the web app.
+- The app saves to IndexedDB first. When online it checks for changes after edits, reconnects, reopening the app, and once a minute while visible. Settings also offers Sync now.
+- Independent entries merge using the last shared version. Concurrent changes to the same entry pause sync. Export before resolving a conflict. Choosing a version replaces the **whole** competing log. Restoring a backup when signed in also changes the account log.
+- The current implementation stores a versioned JSON snapshot per account. This keeps each update atomic. Large histories will eventually require smaller per-entry updates. A cloud copy does not replace independent backups.
+
+## 2B · Progress
+
+- Added a Progress tab with interactive date ranges, weight history, optional target, seven-day average, exercise trends, sets by group, exercise frequency, time, weekly volume and a 12-week activity calendar.
+- Daily weight entries retain their original units. A new reading for the same date replaces the old one. Averages use only recorded days in the trailing seven days.
+- Working sets exclude warm-ups. Best load compares with all earlier completed sessions after conversion. Estimated one-rep maximum uses Epley for 2–10 reps and the actual load for singles. Running and other distance events show distance, duration and pace.
+
+## 2C · Consistency
+
+- Added daily and weekly streaks, goal history, check-ins, workout milestones and records. The default goal is three completed sessions per week, editable from Progress.
+- A completed workout, a weigh-in or a rest check-in earns one day. Weeks start Monday. A current day or week still in progress keeps the previous streak alive until the period closes. Only workouts count toward the weekly target.
+- New workouts retain their local completion date and time zone. Phase 1 sessions contain timestamps only. Tempo derives their dates in the installation’s current zone when the log is upgraded.
+
+## Verification and remaining checks
+
+The browser suite covers the six original phone flows and new tests for legacy backups, measurements, goals, streaks, personal records, unit conversion, offline behavior and cross-device conflict handling. Two browser profiles use simulated authentication and database responses. The local PostgreSQL test checks row ownership, denied anonymous access and stale writes. The hosted database has row-level security enabled and denies anonymous reads.
+
+Real email delivery and an authenticated round trip between physical devices still need a user account. The [Supabase default email service](https://supabase.com/docs/guides/auth/auth-smtp) restricts delivery to team members. Configure production email before inviting friends. Keep JSON exports private. No Google login, nutrition or social features are included.

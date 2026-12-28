@@ -1,0 +1,377 @@
+.quick,
+.score,
+.figures,
+.badges,
+.legend,
+.pickers,
+.weightFields,
+.segments,
+.ranges,
+.bar,
+.graph > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.quick {
+  margin-top: 14px;
+  gap: 12px;
+}
+.quick button,
+.score > div,
+.cards > section {
+  flex: 1;
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+}
+.quick button {
+  justify-content: flex-start;
+  text-align: left;
+  gap: 12px;
+}
+.quick button:disabled {
+  opacity: 1;
+}
+.quick button svg,
+.score svg,
+.recordLine,
+.graph svg,
+.prompt > svg,
+.cards header > svg {
+  color: var(--lime);
+}
+.quick button:nth-child(2) svg,
+.score > div:nth-child(2) svg {
+  color: #c3a3ff;
+}
+.quick button:first-child svg,
+.score > div:first-child svg {
+  color: #ffab79;
+}
+.quick strong,
+.quick small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.recordLine {
+  font-size: 14px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.progress {
+  max-width: 1050px;
+  margin: auto;
+}
+.score > div {
+  position: relative;
+}
+.score strong {
+  font-size: 32px;
+  letter-spacing: -1px;
+}
+.score svg {
+  position: absolute;
+  right: 18px;
+  top: 22px;
+}
+.ranges,
+.segments {
+  background: #242628;
+  padding: 4px;
+  border-radius: 12px;
+  gap: 4px;
+  margin: 16px 0;
+}
+.ranges button,
+.segments button {
+  flex: 1;
+  min-height: 38px;
+  font-size: 14px;
+  color: var(--dim);
+  border-radius: 9px;
+}
+.ranges [aria-pressed="true"],
+.segments [aria-pressed="true"] {
+  background: #414548;
+  color: white;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.cards header {
+  min-height: 44px;
+}
+.cards header small {
+  margin: 0;
+}
+.cards h4 {
+  margin: 20px 0 10px;
+}
+.cards .spread {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.cards small {
+  font-size: 13px;
+}
+.pickers {
+  margin: 16px 0;
+}
+.pickers select {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 11px 6px;
+  font-size: 14px;
+}
+.weightFields label:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.weightFields label:not(.secondary) {
+  margin: 0 0 14px;
+}
+input[type="date"] {
+  min-width: 0;
+  max-width: 100%;
+  appearance: none;
+  height: 48px;
+}
+.graph strong {
+  font-size: 26px;
+  letter-spacing: -0.7px;
+}
+.graph svg {
+  display: block;
+  cursor: pointer;
+  width: 100%;
+  margin: 8px 0;
+}
+.graph > div {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.graph input[type="range"] {
+  accent-color: var(--lime);
+  width: auto;
+  flex: 1;
+  min-width: 40px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: grab;
+}
+.noPoints,
+.prompt {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  min-height: 185px;
+  gap: 10px;
+  color: var(--dim);
+}
+.prompt {
+  padding: 25px 0;
+}
+.prompt .secondary {
+  margin-top: 10px;
+}
+.figures {
+  margin: 15px 0;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: 15px;
+  align-items: start;
+}
+.figures span {
+  font-size: 13px;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+.figures b {
+  display: block;
+  color: white;
+  font-size: 16px;
+  margin-top: 5px;
+}
+.cards summary {
+  cursor: pointer;
+  color: var(--lime);
+  font-size: 14px;
+  padding: 9px 0;
+}
+.bar {
+  font-size: 13px;
+  display: grid;
+  grid-template-columns: 86px auto 34px;
+  margin-top: 8px;
+}
+.bar i,
+.bar b {
+  height: 7px;
+  background: #333639;
+  border-radius: 8px;
+}
+.bar b {
+  display: block;
+  background: #c3a3ff;
+}
+.heat {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  gap: 5px;
+  margin: 15px 2px;
+}
+.heat button {
+  min-height: 0;
+  aspect-ratio: 1;
+  width: 100%;
+  background: #333639;
+  border-radius: 4px;
+}
+.heat [data-status="logged"],
+.legend span:first-child:before {
+  background: #a78ade;
+}
+.heat [data-status="trained"],
+.legend span:nth-child(2):before {
+  background: #78a43b;
+}
+.heat [data-status="multi"],
+.legend span:last-child:before {
+  background: var(--lime);
+}
+.heat [aria-pressed="true"] {
+  outline: 1px solid white;
+  outline-offset: 2px;
+}
+.legend {
+  margin: 14px 0;
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.legend span:before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 5px;
+}
+.badges span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 12px;
+  background: #292d2f;
+  color: #a8aaad;
+  font-size: 14px;
+  padding: 12px 0;
+}
+.badges .earned {
+  color: var(--lime);
+  background: #303b22;
+}
+@media (max-width: 800px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+  .score svg {
+    position: static;
+    display: block;
+    margin-bottom: 6px;
+  }
+  .quick button,
+  .score > div {
+    padding: 12px;
+  }
+  .quick button {
+    gap: 8px;
+  }
+  nav {
+    gap: 0;
+    margin: 0;
+  }
+}
+@media (max-width: 600px) {
+  .quick,
+  .score {
+    gap: 7px;
+  }
+  .quick button,
+  .score > div {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 12px 9px;
+    border-radius: 13px;
+  }
+  .quick strong {
+    font-size: 14px;
+  }
+  .quick small,
+  .score small {
+    font-size: 11px;
+    letter-spacing: -0.2px;
+  }
+  .quick svg,
+  .score svg {
+    width: 19px;
+    height: 19px;
+  }
+  .score strong {
+    font-size: 24px;
+  }
+  .cards > section {
+    padding: 14px;
+  }
+  .cards .figures b {
+    font-size: 14px;
+  }
+  .figures span {
+    font-size: 12px;
+  }
+  .heat {
+    gap: 4px;
+  }
+  .heat button {
+    border-radius: 3px;
+  }
+  .quick {
+    margin-top: 10px;
+  }
+  .quick button {
+    align-self: stretch;
+  }
+  .quick + div.heading {
+    margin-top: 14px;
+  }
+}
+@media (max-width: 370px) {
+  .quick button {
+    padding: 10px 6px;
+  }
+  .quick strong {
+    font-size: 13px;
+  }
+  .quick small {
+    font-size: 10px;
+  }
+  .legend {
+    font-size: 11px;
+  }
+  .cards .figures b {
+    font-size: 13px;
+  }
+  .ranges button {
+    font-size: 13px;
+  }
+}

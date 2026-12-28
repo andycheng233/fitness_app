@@ -1,3 +1,5 @@
+import { Login, useCloud, type AccountProps } from "./cloud";
+import type { Snapshot } from "./model";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Activity,
@@ -30,6 +32,7 @@ import {
   Layers3,
   Footprints,
   BicepsFlexed,
+  ChartNoAxesCombined,
 } from "lucide-react";
 import {
   blank,
@@ -58,6 +61,8 @@ import {
   type Row,
   type Session,
 } from "./model";
+import { Goals, WeighIn, Progress, QuickStats } from "./Progress";
+import { dayKey, loggedDay, consistency } from "./stats";
 import Art from "./Art";
 
 type Page =
@@ -67,8 +72,12 @@ type Page =
   | "Workout"
   | "Editor"
   | "Detail"
+  | "Progress"
   | "Preview";
 type Modal =
+  | "Account"
+  | "Weigh in"
+  | "Profile & goals"
   | "Settings"
   | "Add exercise"
   | "Swap exercise"
@@ -88,6 +97,7 @@ const tabs = [
   ["Today", House],
   ["Routines", Library],
   ["History", History],
+  ["Progress", ChartNoAxesCombined],
 ] as const;
 const date = (t: number, full = false) =>
   new Date(t).toLocaleDateString("en-US", {
@@ -197,11 +207,7 @@ function ExercisePicker({
       </label>
       <div className="chips">
         {["All", ...new Set(all.map((e) => e.group))].map((g) => (
-          <button
-            aria-pressed={filter === g}
-            key={g}
-            onClick={() => pick(g)}
-          >
+          <button aria-pressed={filter === g} key={g} onClick={() => pick(g)}>
             {g}
           </button>
         ))}
@@ -280,7 +286,11 @@ function NewExercise({
   );
 }
 
-export default function App({ initial }: { initial: Data }) {
+export default function App({
+  initial,
+  record,
+  account,
+}: { initial: Data } & AccountProps) {
   const [d, setData] = useState(initial),
     current = useRef(initial),
     queue = useRef(Promise.resolve());
@@ -334,7 +344,7 @@ export default function App({ initial }: { initial: Data }) {
       return () => clearTimeout(t);
     }
   }, [notice]);
-  function commit(patch: Partial<Data>) {
+  function commit(patch: Partial<Data>, base?: Snapshot) {
     const next = {
       ...current.current,
       ...patch,
@@ -343,7 +353,7 @@ export default function App({ initial }: { initial: Data }) {
     setData(next);
     current.current = next;
     setStatus("Saving…");
-    queue.current = queue.current.then(() => save(next));
+    queue.current = queue.current.then(() => save(next, record.key, base));
     queue.current.then(
       () => {
         if (current.current === next) setStatus("Saved on device");
@@ -358,6 +368,23 @@ export default function App({ initial }: { initial: Data }) {
       },
     );
   }
+  const cloud = useCloud({
+    account,
+    record,
+    current,
+    queue,
+    data: d,
+    apply: (next, base) => {
+      commit(next, base);
+      if (page === "Workout" && !next.active) go("Today");
+      if (
+        page === "Detail" &&
+        detail &&
+        !next.history.some((h) => h.id === detail.id)
+      )
+        go("History");
+    },
+  });
   function change(r: Routine, patch: Partial<Data> = {}) {
     if (editing) {
       edit(r);
@@ -424,10 +451,13 @@ export default function App({ initial }: { initial: Data }) {
   }
   function finish() {
     if (!active || !completed(active)) return;
+    const end = Date.now();
     const h = {
       ...active,
       name: active.name.trim() || title(),
-      end: Date.now(),
+      end,
+      day: dayKey(end),
+      zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       restEnd: 0,
       blocks: active.blocks
         .map((b) => ({ ...b, sets: b.sets.filter((r) => r.done) }))
@@ -520,10 +550,12 @@ export default function App({ initial }: { initial: Data }) {
       TEMPO
     </div>
   );
+  const today = dayKey(now),
+    stats = consistency(d, today);
   const week = new Date(now);
   week.setHours(0, 0, 0, 0);
   week.setDate(week.getDate() - ((week.getDay() + 6) % 7));
-  const recent = d.history.filter((h) => h.end >= +week);
+  const recent = d.history.filter((h) => loggedDay(h) >= stats.week);
   function routines(home = false) {
     return (
       <>
@@ -661,9 +693,7 @@ export default function App({ initial }: { initial: Data }) {
               {Array.from({ length: 7 }, (_, i) => {
                 const day = new Date(week);
                 day.setDate(week.getDate() + i);
-                const done = recent.some(
-                  (h) => new Date(h.end).toDateString() === day.toDateString(),
-                );
+                const done = recent.some((h) => loggedDay(h) === dayKey(+day));
                 return (
                   <div
                     key={i}
@@ -683,7 +713,7 @@ export default function App({ initial }: { initial: Data }) {
             </div>
             <div className="stats">
               <span>
-                <Dumbbell /> {plural(recent.length, "workout")}
+                <Dumbbell /> {recent.length} / {stats.goal} workouts
               </span>
               <span>
                 <Clock3 />{" "}
@@ -695,6 +725,13 @@ export default function App({ initial }: { initial: Data }) {
             </div>
           </section>
         </div>
+        <QuickStats
+          d={d}
+          today={today}
+          open={() => go("Progress")}
+          save={(tracking) => commit({ tracking })}
+          add={() => show("Weigh in")}
+        />
         {routines(true)}
         {history(true)}
       </>
@@ -1228,7 +1265,8 @@ export default function App({ initial }: { initial: Data }) {
           backup && (
             <>
               <p>
-                Replace all local data, including any open workout, with{" "}
+                Replace {account ? "your synced account log" : "all local data"}
+                , including any open workout, with{" "}
                 {plural(backup.history.length, "workout")} and{" "}
                 {plural(backup.routines.length, "routine")} from this backup?
               </p>
@@ -1244,6 +1282,32 @@ export default function App({ initial }: { initial: Data }) {
               )}
             </>
           )
+        );
+      case "Account":
+        return <Login />;
+      case "Weigh in":
+        return (
+          <WeighIn
+            d={d}
+            today={today}
+            save={(tracking) => {
+              commit({ tracking });
+              close();
+              toast("Weight log updated");
+            }}
+          />
+        );
+      case "Profile & goals":
+        return (
+          <Goals
+            d={d}
+            today={today}
+            save={(tracking) => {
+              commit({ tracking });
+              close();
+              toast("Goals saved");
+            }}
+          />
         );
       case "Rest timer":
       case "Settings":
@@ -1295,11 +1359,32 @@ export default function App({ initial }: { initial: Data }) {
               </>
             ) : (
               <>
+                <button
+                  className="secondary wide"
+                  onClick={() => show("Profile & goals")}
+                >
+                  {d.tracking.name ? d.tracking.name + " · " : ""}Profile &amp;
+                  goals
+                </button>
+                {account ? (
+                  cloud.controls
+                ) : (
+                  <button
+                    className="secondary wide"
+                    disabled={status !== "Saved on device"}
+                    onClick={() => show("Account")}
+                  >
+                    Sign in or create account
+                  </button>
+                )}
                 <h3>On this device</h3>
                 <p>
-                  {ready ? "Ready offline." : "Waiting for offline setup."} Your
-                  workouts stay in this installation. Export a backup before
-                  clearing browser data or switching devices.
+                  {ready ? "Ready offline." : "Waiting for offline setup."}{" "}
+                  {account
+                    ? "Sync is enabled."
+                    : "Your workouts stay in this installation."}{" "}
+                  Export a backup before clearing browser data or switching
+                  devices.
                 </p>
                 <div className="actions">
                   <button className="secondary" onClick={exportData}>
@@ -1366,6 +1451,11 @@ export default function App({ initial }: { initial: Data }) {
             </button>
           </div>
         )}
+        {account && !logging && (
+          <button className="link" onClick={() => show("Settings")}>
+            {status === "Unsaved" ? status : cloud.label}
+          </button>
+        )}
         {!online && (
           <small className="offline">
             <WifiOff size={14} />
@@ -1381,6 +1471,14 @@ export default function App({ initial }: { initial: Data }) {
         {page === "Today" && home()}
         {page === "Routines" && routines()}
         {page === "History" && history()}
+        {page === "Progress" && (
+          <Progress
+            d={d}
+            today={today}
+            goals={() => show("Profile & goals")}
+            add={() => show("Weigh in")}
+          />
+        )}
         {page === "Preview" && selected && overview(selected)}
         {page === "Detail" && detail && overview(detail, detail)}
         {logging && logger()}
