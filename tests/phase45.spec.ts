@@ -254,9 +254,11 @@ test("remove generated sessions, replace a date, reserve rest and end plan", asy
   await hit(p, "Schedule rest day");
   await expect(p.locator(".calendarPanel")).toContainText("Reserved");
   await widths(p, "hybrid");
+  await p.context().setOffline(true);
   await hit(p, "End generated plan");
   await hit(p, "Confirm end plan");
   await expect(p.locator("button.occupied")).toHaveCount(2);
+  await expect(p.locator(".offline")).toContainText("Saved on device");
   await p.reload();
   await nav(p, "Train");
   await expect(p.locator(".currentDay")).toContainText("Lower body");
