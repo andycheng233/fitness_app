@@ -1,6 +1,6 @@
 const prefix = "tempo-" + self.registration.scope + "-";
-const cacheName = prefix + "f818c31e6f2f0b73";
-const files = ["./apple-touch-icon.png","./assets/barlow-condensed-latin-700-italic-B90Hg2GM.woff","./assets/barlow-condensed-latin-700-italic-DjyOzRJ7.woff2","./assets/barlow-condensed-latin-700-normal-Dmwat-ge.woff","./assets/barlow-condensed-latin-700-normal-v1xN8_Wq.woff2","./assets/dm-sans-latin-ext-wght-normal-BOFOeGcA.woff2","./assets/dm-sans-latin-wght-normal-Xz1IZZA0.woff2","./assets/index-66Cs8Rc_.css","./assets/index-BtnseutX.js","./assets/supabase-BZ0N5lZN.js","./food-v1/brands.json","./food-v1/common.json","./icon-192.png","./icon-512.png","./icon-mask.png","./index.html","./licenses.txt","./logo.svg","./manifest.webmanifest"];
+const cacheName = prefix + "9baf931190eb7561";
+const files = ["./apple-touch-icon.png","./assets/barlow-condensed-latin-700-italic-B90Hg2GM.woff","./assets/barlow-condensed-latin-700-italic-DjyOzRJ7.woff2","./assets/barlow-condensed-latin-700-normal-Dmwat-ge.woff","./assets/barlow-condensed-latin-700-normal-v1xN8_Wq.woff2","./assets/dm-sans-latin-ext-wght-normal-BOFOeGcA.woff2","./assets/dm-sans-latin-wght-normal-Xz1IZZA0.woff2","./assets/index-96v2_NeD.css","./assets/index-D-gwPi61.js","./assets/supabase-BZ0N5lZN.js","./food-v1/brands.json","./food-v1/common.json","./icon-192.png","./icon-512.png","./icon-mask.png","./index.html","./licenses.txt","./logo.svg","./manifest.webmanifest"];
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
