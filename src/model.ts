@@ -39,7 +39,15 @@ export type Session = Routine & {
   restEnd: number;
   notes: string;
 };
+export type Appointment = {
+  id: string;
+  day: string;
+  workout: Routine | null;
+  series?: string;
+  skipped?: boolean;
+};
 export type Data = {
+  calendar?: Record<string, Appointment>;
   nutrition?: Nutrition;
   plans?: Program[];
   tracking: Tracking;
@@ -375,6 +383,34 @@ export function validateBackup(raw: unknown): Data {
   const next = upgrade(d);
   validateTracking(next.tracking);
   validatePlans(next.plans);
+  if (next.calendar !== undefined) {
+    const c = next.calendar;
+    const occupied = new Set<string>();
+    const plan = next.plans?.[0];
+    if (plan && !plan.endedOn)
+      for (const s of plan.slots) if (!s.skipped) occupied.add(s.day);
+    if (!c || typeof c !== "object" || Array.isArray(c))
+      throw Error("Invalid calendar");
+    for (const [key, a] of Object.entries(c)) {
+      if (
+        !key ||
+        key !== a.id ||
+        !/^\d{4}-\d\d-\d\d$/.test(a.day) ||
+        !Number.isFinite(Date.parse(a.day)) ||
+        new Date(a.day).toISOString().slice(0, 10) !== a.day ||
+        (a.series !== undefined && !str(a.series)) ||
+        (a.skipped !== undefined && typeof a.skipped !== "boolean") ||
+        (a.workout !== null &&
+          (!routine(a.workout) ||
+            !a.workout.name.trim() ||
+            !a.workout.blocks.length ||
+            a.workout.blocks.some((b) => b.sets.some((s) => s.done)))) ||
+        (!a.skipped && occupied.has(a.day))
+      )
+        throw Error("Invalid calendar entry");
+      if (!a.skipped) occupied.add(a.day);
+    }
+  }
   validateNutrition(next.nutrition);
   for (const h of next.history)
     if (

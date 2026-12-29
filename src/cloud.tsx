@@ -331,10 +331,10 @@ function Load({ account }: { account: Account | null }) {
             <p>
               Set this up on the phone where you log workouts first. Signed in
               as {account?.email}. Copy {guest.history.length} workouts,{" "}
-              {guest.routines.length} routines, training plans, food, water,
-              weigh-ins, notes, preferences and any open session to your private
-              Supabase log? Your original device-only log will stay separate and
-              be visible after you sign out.
+              {guest.routines.length} routines, calendar, training plans, food,
+              water, weigh-ins, notes, preferences and any open session to your
+              private Supabase log? Your original device-only log will stay
+              separate and be visible after you sign out.
             </p>
             <button
               className="primary wide"

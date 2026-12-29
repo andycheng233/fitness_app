@@ -171,23 +171,15 @@ export const splitFor = (p: Prefs) =>
       ? "Upper / lower"
       : "Full body"
     : p.split;
-export function schedule(p: Prefs, start: string, seed = 0): Program {
+export type Reserved = Record<string, "workout" | "rest">;
+export function schedule(
+  p: Prefs,
+  start: string,
+  seed = 0,
+  reserved: Reserved = {},
+): Program {
   const busy = fixed(p);
   const indices = days.map((_, i) => weekday(shift(start, i)));
-  // Reserve events first, then maximize circular spacing in the seven-day cycle.
-  const chosen = indices.flatMap((day, i) => (busy.includes(day) ? [i] : []));
-  while (chosen.length < p.count) {
-    const space = (i: number) =>
-      Math.min(
-        ...chosen.map((j) => Math.min(Math.abs(i - j), 7 - Math.abs(i - j))),
-      );
-    const next = indices
-      .map((_, i) => i)
-      .filter((i) => !chosen.includes(i) && p.available.includes(indices[i]))
-      .sort((a, b) => space(b) - space(a))[0];
-    if (next === undefined) break;
-    chosen.push(next);
-  }
   const split = splitFor(p),
     cycle =
       split === "Upper / lower"
@@ -197,15 +189,42 @@ export function schedule(p: Prefs, start: string, seed = 0): Program {
           : ["Full body"];
   const slots: Slot[] = [];
   let lift = 0;
-  const free = chosen.length - busy.length;
+
   const order =
     p.goals.length === 1
       ? p.goals
       : [p.goals[0], ...p.goals.slice(1), p.goals[0]];
   let n = 0;
   for (let week = 0; week < p.weeks; week++) {
+    // Reserve manual dates first. Count workouts toward the weekly commitment,
+    // but never generate over a manual rest day or an existing appointment.
+    const booked = indices.map((_, i) => reserved[shift(start, i + week * 7)]);
+    const chosen = indices.flatMap((key, i) =>
+      booked[i] === "workout" || (!booked[i] && busy.includes(key)) ? [i] : [],
+    );
+    while (chosen.length < p.count) {
+      const space = (i: number) =>
+        Math.min(
+          ...chosen.map((j) => Math.min(Math.abs(i - j), 7 - Math.abs(i - j))),
+        );
+      const next = indices
+        .map((_, i) => i)
+        .filter(
+          (i) =>
+            !booked[i] &&
+            !chosen.includes(i) &&
+            p.available.includes(indices[i]),
+        )
+        .sort((a, b) => space(b) - space(a))[0];
+      if (next === undefined) break;
+      chosen.push(next);
+    }
+    const free = chosen.filter(
+      (i) => !booked[i] && !busy.includes(indices[i]),
+    ).length;
     let idx = 0;
     for (const i of chosen.sort((a, b) => a - b)) {
+      if (booked[i]) continue;
       const day = shift(start, i + week * 7),
         key = indices[i],
         event = p.events[key]?.trim();
@@ -619,15 +638,20 @@ export function asRoutine(d: Data, p: Prefs, s: Slot, moves: Move[]): Routine {
     blocks: moves.map((m) => suggestion(d, p, s, m)),
   };
 }
-export const done = (d: Data, s: Slot) =>
+export const done = (d: Data, s: { id: string }) =>
   d.history.some((h) => h.slotId === s.id);
-export function nextOpen(program: Program, today: string) {
+export function nextOpen(
+  program: Program,
+  today: string,
+  reserved: Reserved = {},
+) {
   const end = shift(program.start, program.p.weeks * 7);
   for (let date = today; date < end; date = shift(date, 1)) {
     const day = weekday(date);
     if (
+      !reserved[date] &&
       program.p.available.includes(day) &&
-      !program.slots.some((s) => s.day === date && !s.skipped)
+      !program.slots.some((s) => s.day === date)
     )
       return date;
   }

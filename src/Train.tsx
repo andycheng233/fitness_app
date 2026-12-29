@@ -1,3 +1,26 @@
+import {
+  activePlan,
+  appointments,
+  events,
+  isRest,
+  locked,
+  ordered,
+  removeEvents,
+  reserved,
+  endPlan,
+  type Change,
+  type Event,
+  type Request,
+} from "./calendar";
+import {
+  Composer,
+  ManualDetail,
+  Removal,
+  display,
+  type EditWorkout,
+  type Apply,
+} from "./Manual";
+import { equal } from "./merge";
 import { useState, type ReactNode } from "react";
 import {
   ArrowLeft,
@@ -17,6 +40,7 @@ import {
   modes,
   timed,
   type Routine,
+  type Appointment,
   type Data,
   type Exercise,
 } from "./model";
@@ -59,13 +83,15 @@ import {
   weekday,
 } from "./planning";
 import "./training.css";
-export type Entry = "plan" | "generate" | "session" | "setup";
+export type Entry =
+  "plan" | "generate" | "session" | "setup" | { routine: Routine };
 type Props = {
   d: Data;
   today: string;
   commit: (patch: Partial<Data>) => void;
   start: (r: Routine) => void;
   entry: Entry;
+  editWorkout: EditWorkout;
   children: ReactNode;
 };
 const toggle = (a: string[], v: string) =>
@@ -531,6 +557,8 @@ function Preferences({
     </div>
   );
 }
+const exercises = (count: number) =>
+  count + " exercise" + (count === 1 ? "" : "s");
 const label = (s: Slot, p: Prefs) =>
   s.event ||
   s.title ||
@@ -539,6 +567,9 @@ const label = (s: Slot, p: Prefs) =>
     : s.focus === "Cardio"
       ? p.cardio
       : s.focus);
+function describe(s: Event, p: Prefs) {
+  return "workout" in s ? display(s) : label(s, p);
+}
 export function TodayPlan({
   d,
   today,
@@ -548,55 +579,51 @@ export function TodayPlan({
   today: string;
   open: (v: Entry) => void;
 }) {
-  const plan = d.plans?.[0],
-    slot = plan?.slots.find((s) => s.day === today && !s.skipped);
-  const next = plan?.slots.find(
-    (s) => s.day > today && !s.skipped && !done(d, s),
-  );
-  const missed = plan?.slots.some(
-    (s) => s.day < today && !s.skipped && !done(d, s),
-  );
+  const plan = activePlan(d),
+    p = plan?.p ?? defaultPrefs(d.unit, 3);
+  const list = events(d).filter((s) => !s.skipped);
+  const slot = list.find((s) => s.day === today);
+  const next = list.find((s) => s.day > today && !isRest(s) && !done(d, s));
+  const missed = list.some((s) => s.day < today && !isRest(s) && !locked(d, s));
+  const review = slot && !isRest(slot) && !locked(d, slot);
+  const setup = !plan && !slot && !next && !missed;
   return (
     <section className="training">
       <div className="panel trainCard launch">
         <div>
           <div className="kicker">
-            <CalendarDays size={15} />{" "}
-            {plan ? "Your plan" : "Personal training"}
+            <CalendarDays size={15} />
+            {setup ? "Personal training" : "Your schedule"}
           </div>
           <h2>
-            {slot && plan
+            {slot
               ? (done(d, slot) ? "Completed · " : "Today · ") +
-                label(slot, plan.p)
-              : plan
-                ? next
+                describe(slot, p)
+              : setup
+                ? "Plan your week"
+                : next
                   ? "Rest day"
-                  : "Review your plan"
-                : "Plan your week"}
+                  : "Your calendar"}
           </h2>
           <small>
-            {slot && plan
-              ? slot.minutes + " min · " + (slot.intensity ?? plan.p.intensity)
-              : next && plan
-                ? "Next · " + shortDate(next.day) + " · " + label(next, plan.p)
-                : "Choose your goals, time and equipment."}
+            {slot && !isRest(slot)
+              ? "workout" in slot
+                ? exercises(slot.workout!.blocks.length) + " · Manual"
+                : slot.minutes + " min · " + (slot.intensity ?? p.intensity)
+              : next
+                ? "Next · " + shortDate(next.day) + " · " + describe(next, p)
+                : setup
+                  ? "Choose your goals, time and equipment."
+                  : "Manage your dates in Train."}
           </small>
           {missed && <small>Missed a session? Move or skip it in Train.</small>}
         </div>
         <div className="launchActions">
           <button
             className="primary"
-            onClick={() =>
-              open(
-                !plan ? "setup" : slot && !done(d, slot) ? "session" : "plan",
-              )
-            }
+            onClick={() => open(setup ? "setup" : review ? "session" : "plan")}
           >
-            {!plan
-              ? "Build my plan"
-              : slot && !done(d, slot)
-                ? "Review workout"
-                : "View plan"}
+            {setup ? "Build my plan" : review ? "Review workout" : "View plan"}
           </button>
           <button className="secondary" onClick={() => open("generate")}>
             Generate workout
@@ -606,6 +633,7 @@ export function TodayPlan({
     </section>
   );
 }
+
 function Calendar({
   d,
   today,
@@ -614,88 +642,119 @@ function Calendar({
   change,
   preview,
   anchor,
+  add,
 }: {
   anchor: string;
   d: Data;
   today: string;
-  plan: Program;
-  open: (s: Slot) => void;
+  plan?: Program;
+  open: (s: Event) => void;
   change: (plan: Program) => void;
   preview: boolean;
+  add?: (day: string) => void;
 }) {
-  const { p, slots } = plan;
-  const [index, set] = useState(
-    Math.max(
-      0,
-      Math.min(
-        p.weeks - 1,
-        Math.floor((Date.parse(anchor) - Date.parse(plan.start)) / 604800000),
-      ),
-    ),
+  const p = plan?.p ?? defaultPrefs(d.unit, consistency(d, today).goal);
+  const origin = plan?.start ?? monday(today);
+  const relative = (day: string) =>
+    Math.floor((Date.parse(day) - Date.parse(origin)) / 604800000);
+  const [index, set] = useState(relative(anchor));
+  const date = shift(origin, index * 7);
+  const list = events(d, plan);
+  const missed = preview
+    ? []
+    : list.filter(
+        (s) => s.day < today && !s.skipped && !isRest(s) && !locked(d, s),
+      );
+  const first = missed[0];
+  const shiftTo =
+    plan && first && !("workout" in first)
+      ? nextOpen(plan, today, reserved(d))
+      : "";
+  const inPlan = plan && index >= 0 && index < p.weeks;
+  const hybrid =
+    plan &&
+    appointments(d).some(
+      (a) => a.day >= plan.start && a.day < shift(plan.start, p.weeks * 7),
+    );
+  const week = list.filter(
+    (a) => a.day >= date && a.day < shift(date, 7) && !a.skipped && !isRest(a),
   );
-  const date = shift(plan.start, index * 7);
-  const missed = slots.filter(
-    (s) => s.day < today && !s.skipped && !done(d, s),
-  );
-  const shiftTo = nextOpen(plan, today);
-  const adjust = (s: Slot, patch: Partial<Slot>) =>
-    change({
-      ...plan,
-      slots: slots
-        .map((a) => (a.id === s.id ? { ...a, ...patch } : a))
-        .sort((a, b) => a.day.localeCompare(b.day)),
-    });
+  const adjust = (patch: Partial<Slot>) => {
+    if (plan)
+      change({
+        ...plan,
+        slots: plan.slots
+          .map((a) => (a.id === first.id ? { ...a, ...patch } : a))
+          .sort(ordered),
+      });
+  };
   return (
     <>
-      {missed.length > 0 && (
+      {first && (
         <section className="panel trainCard">
           <div className="kicker">{missed.length} missed</div>
           <h3>
-            {label(missed[0], p)} · {shortDate(missed[0].day)}
+            {describe(first, p)} · {shortDate(first.day)}
           </h3>
           <div className="trainRow">
             {shiftTo && (
-              <button
-                className="link"
-                onClick={() => adjust(missed[0], { day: shiftTo })}
-              >
+              <button className="link" onClick={() => adjust({ day: shiftTo })}>
                 Move to {shortDate(shiftTo)}
               </button>
             )}
-            <button
-              className="secondary"
-              onClick={() => adjust(missed[0], { skipped: true })}
-            >
-              Skip session
+            <button className="link" onClick={() => open(first)}>
+              Review session
             </button>
+            {!("workout" in first) && (
+              <button
+                className="secondary"
+                onClick={() => adjust({ skipped: true })}
+              >
+                Skip session
+              </button>
+            )}
           </div>
         </section>
       )}
-      <section className="panel trainCard">
-        <div className="kicker">
-          {p.goals[0]} · {p.count} days / week
+      <section className="panel trainCard calendarPanel">
+        <div className="calendarTop">
+          <div className="kicker">
+            <CalendarDays size={16} />
+            {inPlan ? (hybrid ? "Hybrid" : "Generated") : "Calendar"} ·{" "}
+            {week.length} {week.length === 1 ? "workout" : "workouts"}
+          </div>
+          {!preview && relative(today) !== index && (
+            <button className="link" onClick={() => set(relative(today))}>
+              This week
+            </button>
+          )}
         </div>
         <div className="trainRow">
           <button
             aria-label="Previous week"
             className="icon"
-            disabled={!index}
+            disabled={preview && index <= 0}
             onClick={() => set(index - 1)}
           >
             <ChevronLeft />
           </button>
           <div className="weekTitle">
             <h2>
-              Week {index + 1} of {p.weeks}
+              {inPlan
+                ? "Week " + (index + 1) + " of " + p.weeks
+                : relative(today) === index
+                  ? "This week"
+                  : "Training calendar"}
             </h2>
             <small>
-              {shortDate(date)} – {shortDate(shift(date, 6))}
+              {shortDate(date)} – {shortDate(shift(date, 6))},{" "}
+              {shift(date, 6).slice(0, 4)}
             </small>
           </div>
           <button
             className="icon"
             aria-label="Next week"
-            disabled={index + 1 >= p.weeks}
+            disabled={preview && index + 1 >= p.weeks}
             onClick={() => set(index + 1)}
           >
             <ChevronRight />
@@ -703,13 +762,15 @@ function Calendar({
         </div>
         {sequence(7).map((i) => {
           const day = shift(date, i - 1),
-            s =
-              slots.find((s) => s.day === day && !s.skipped) ??
-              slots.find((s) => s.day === day);
-          const complete = s && done(d, s);
-          const listed = s ? movesFor(d, p, s) : [];
+            s = list.find((s) => s.day === day);
+          const manual = s && "workout" in s,
+            complete = s && done(d, s),
+            active = s && d.active?.slotId === s.id;
+          const listed = s && !manual ? movesFor(d, p, s) : [];
           const warning =
-            s && (!listed.length || estimate(s, listed, d) > s.minutes);
+            s &&
+            !manual &&
+            (!listed.length || estimate(s, listed, d) > s.minutes);
           const inner = (
             <>
               <div className="dayBadge">
@@ -717,22 +778,34 @@ function Calendar({
                 <b>{+day.slice(-2)}</b>
               </div>
               <div>
-                {s ? label(s, p) : "Rest day"}
+                {s
+                  ? describe(s, p)
+                  : day < today || preview
+                    ? "Rest day"
+                    : "Open day"}
                 {s && (
                   <small>
                     {s.skipped
                       ? "Skipped"
                       : complete
                         ? "Completed"
-                        : warning
-                          ? "Review available exercises and time"
-                          : s.day < today
-                            ? "Missed"
-                            : s.minutes +
-                              " min · " +
-                              (s.event
-                                ? "Fixed activity"
-                                : listed.length + " exercises")}
+                        : active
+                          ? "In progress"
+                          : isRest(s)
+                            ? "Reserved · Rest"
+                            : s.day < today
+                              ? "Missed"
+                              : manual
+                                ? (s.series ? "Weekly" : "Manual") +
+                                  " · " +
+                                  exercises(s.workout!.blocks.length)
+                                : warning
+                                  ? "Review available exercises and time"
+                                  : s.minutes +
+                                    " min · " +
+                                    (s.event
+                                      ? "Fixed activity"
+                                      : exercises(listed.length))}
                   </small>
                 )}
               </div>
@@ -740,33 +813,50 @@ function Calendar({
                 <Check className="accent" />
               ) : s ? (
                 <ChevronRight size={18} />
+              ) : day >= today && !preview ? (
+                <Plus size={18} />
               ) : null}
             </>
           );
-          return s ? (
+          const classes =
+            "scheduleDay" +
+            (today === day ? " currentDay" : "") +
+            (s ? " occupied" : " muted");
+          if (!s && (day < today || preview))
+            return (
+              <div className={classes} key={day}>
+                {inner}
+              </div>
+            );
+          return (
             <button
+              data-day={day}
               key={day}
-              className={"scheduleDay" + (today === day ? " currentDay" : "")}
-              disabled={!!complete || d.active?.slotId === s.id}
-              onClick={() => open(s)}
+              className={classes}
+              aria-label={s ? undefined : "Schedule on " + day}
+              disabled={!!complete || !!active || !!(preview && manual)}
+              onClick={() => (s ? open(s) : add?.(day))}
             >
               {inner}
             </button>
-          ) : (
-            <div key={day} className="scheduleDay muted">
-              {inner}
-            </div>
           );
         })}
-        <small>
-          {splitFor(p)} strength split · {p.level} · {p.intensity}
-        </small>
+        {inPlan && (
+          <small>
+            {splitFor(p)} strength split · {p.level} · {p.intensity}
+          </small>
+        )}
         {preview && (
           <p>
-            Review or customize any workout before saving. A new plan starts
-            today and sets this week’s goal to {p.count}. Previous workouts stay
-            in History.
+            A new plan starts today with a goal of {p.count} workouts a week.
+            Your manual dates stay reserved. Previous workouts stay in History.
           </p>
+        )}
+        {preview && hybrid && week.length !== p.count && (
+          <small className="warning">
+            This week has {week.length} workouts after keeping reserved days and
+            fixed activities.
+          </small>
         )}
       </section>
     </>
@@ -783,6 +873,8 @@ function SessionBuilder({
   today,
   plan,
   original,
+  actions,
+  scheduleQuick,
   preview,
   save,
   start,
@@ -792,13 +884,15 @@ function SessionBuilder({
   today: string;
   plan?: Program;
   original: Slot;
+  actions?: ReactNode;
+  scheduleQuick?: (r: Routine) => void;
   preview: boolean;
   save: (s: Slot, p: Prefs, future: boolean) => void;
   start: (r: Routine) => void;
   back: () => void;
 }) {
   const [s, update] = useState(original);
-  const source = plan?.p ?? d.plans?.[0]?.p ?? defaultPrefs(d.unit, 3);
+  const source = plan?.p ?? activePlan(d)?.p ?? defaultPrefs(d.unit, 3);
   const [p, set] = useState({
     ...source,
     ...(original.title && original.focus === "Cardio"
@@ -831,9 +925,8 @@ function SessionBuilder({
     update({ ...s, moves: moves.map((a, j) => (i === j ? m : a)) });
   const unavailable =
     !!plan &&
-    plan.slots.some(
-      (x) => x.id !== original.id && x.day === s.day && !x.skipped,
-    );
+    (!!reserved(d)[s.day] ||
+      plan.slots.some((x) => x.id !== original.id && x.day === s.day));
   const within =
     !plan ||
     (s.day >= plan.start && s.day < shift(plan.start, plan.p.weeks * 7));
@@ -878,6 +971,7 @@ function SessionBuilder({
         </div>
         <h2>{routine.name || "Custom session"}</h2>
         {p.limits && <p>{p.limits}</p>}
+        {actions}
         {plan && (
           <details>
             <summary>Reschedule or skip</summary>
@@ -1252,6 +1346,15 @@ function SessionBuilder({
           Start workout
         </button>
       )}
+      {scheduleQuick && (
+        <button
+          className="secondary wide"
+          disabled={invalid}
+          onClick={() => scheduleQuick(routine)}
+        >
+          Schedule this workout
+        </button>
+      )}
       {plan && (
         <>
           <button
@@ -1280,8 +1383,33 @@ function SessionBuilder({
     </div>
   );
 }
-export function Train({ d, today, entry, commit, start, children }: Props) {
-  const current = d.plans?.[0];
+export function Train({
+  d,
+  today,
+  entry,
+  commit,
+  start,
+  children,
+  editWorkout,
+}: Props) {
+  const current = activePlan(d);
+  const [request, compose] = useState<Request | undefined>(() =>
+    typeof entry === "object"
+      ? { day: today, routine: entry.routine }
+      : undefined,
+  );
+  const [manual, inspect] = useState<Appointment | undefined>(() =>
+    entry === "session"
+      ? appointments(d).find((a) => a.day === today && !a.skipped)
+      : undefined,
+  );
+  const [finish, ending] = useState(false);
+  const [notice, feedback] = useState<{
+    message: string;
+    undo?: { before: Change; after: Change };
+  }>();
+  const [quickSource, source] = useState<Request>();
+
   const base = current?.p ?? defaultPrefs(d.unit, consistency(d, today).goal);
   const [p, update] = useState(base);
   const [draft, preview] = useState<Program>();
@@ -1325,7 +1453,7 @@ export function Train({ d, today, entry, commit, start, children }: Props) {
     else save(program);
   }
   function generate(n: number) {
-    const generated = schedule(p, today, n);
+    const generated = schedule(p, today, n, reserved(d));
     const logged = current?.slots.find((s) => s.day === today && done(d, s));
     if (logged)
       generated.slots = generated.slots.map((s) =>
@@ -1339,19 +1467,137 @@ export function Train({ d, today, entry, commit, start, children }: Props) {
   function back() {
     open(undefined);
     instant(false);
+    inspect(undefined);
+    compose(undefined);
+    source(undefined);
+    ending(false);
     scroll();
   }
-  function select(s: Slot) {
+  function select(s: Event) {
     focusDate(s.day);
-    open(s);
+    if ("workout" in s) inspect(s);
+    else open(s);
     scroll();
   }
+  const apply: Apply = (patch, day, message, undo = false) => {
+    const before = {
+      ...(patch.calendar ? { calendar: d.calendar ?? {} } : {}),
+      ...(patch.plans ? { plans: d.plans ?? [] } : {}),
+    };
+    commit(patch);
+    feedback({
+      message,
+      ...(undo
+        ? {
+            undo: {
+              before,
+              after: { calendar: d.calendar, plans: d.plans, ...patch },
+            },
+          }
+        : {}),
+    });
+    focusDate(day);
+    back();
+  };
+  function remove(items: Event[]) {
+    apply(
+      removeEvents(d, items),
+      items[0].day,
+      items.length === 1
+        ? display(items[0]) + " removed"
+        : items.length + " dates removed",
+      true,
+    );
+  }
+  function setup(req: Request) {
+    focusDate(req.day);
+    compose(req);
+    scroll();
+  }
+  function quickWorkout(req: Request) {
+    source(req);
+    compose(undefined);
+    inspect(undefined);
+    instant(true);
+    select({
+      day: req.day,
+      id: id(),
+      focus: "Full body",
+      minutes: base.minutes,
+      seed: 0,
+    });
+  }
+  if (request)
+    return (
+      <Composer
+        d={d}
+        today={today}
+        request={request}
+        back={back}
+        edit={editWorkout}
+        generate={quickWorkout}
+        apply={apply}
+      />
+    );
+  if (manual)
+    return (
+      <ManualDetail
+        d={d}
+        item={manual}
+        start={start}
+        back={back}
+        apply={apply}
+        compose={setup}
+        remove={remove}
+      />
+    );
+  if (
+    session &&
+    !quick &&
+    (!equal(
+      plan?.slots.find((s) => s.id === session.id),
+      session,
+    ) ||
+      locked(d, session))
+  )
+    return (
+      <div className="training narrow">
+        <button className="link" onClick={back}>
+          Back to calendar
+        </button>
+        <p>This workout changed. Reopen it from Train.</p>
+      </div>
+    );
   if (session)
     return (
       <SessionBuilder
         d={d}
         today={today}
         original={session}
+        scheduleQuick={
+          quick
+            ? (r) =>
+                setup({
+                  ...quickSource,
+                  day: quickSource?.day ?? session.day,
+                  routine: r,
+                })
+            : undefined
+        }
+        actions={
+          !draft &&
+          !quick && (
+            <div className="calendarActions">
+              <button
+                className="link"
+                onClick={() => setup({ original: session, day: session.day })}
+              >
+                Replace workout
+              </button>
+              <Removal d={d} item={session} remove={remove} />
+            </div>
+          )
+        }
         plan={quick ? undefined : plan}
         preview={!!draft}
         start={start}
@@ -1431,6 +1677,8 @@ export function Train({ d, today, entry, commit, start, children }: Props) {
         />
       </div>
     );
+  const booked = reserved(d);
+  const overlaps = draft?.slots.some((s) => booked[s.day]);
   const blocked = draft?.slots.some(
     (s) =>
       !s.skipped &&
@@ -1462,6 +1710,11 @@ export function Train({ d, today, entry, commit, start, children }: Props) {
             schedule.
           </p>
         )}
+        {overlaps && (
+          <p className="warning">
+            Your calendar has changed. Regenerate to keep your manual dates.
+          </p>
+        )}
         {blocked && (
           <p className="warning">
             A session is empty or too long. Open it to adjust the exercises or
@@ -1470,7 +1723,7 @@ export function Train({ d, today, entry, commit, start, children }: Props) {
         )}
         <button
           className="primary wide"
-          disabled={blocked || !!d.active?.slotId}
+          disabled={overlaps || blocked || !!d.active?.slotId}
           onClick={() => {
             save(draft, true);
             preview(undefined);
@@ -1485,6 +1738,12 @@ export function Train({ d, today, entry, commit, start, children }: Props) {
         </button>
       </div>
     );
+  const endingPatch = endPlan(d, today);
+  const undo = notice?.undo;
+  const undoable =
+    undo &&
+    equal(undo.after.calendar, d.calendar) &&
+    equal(undo.after.plans, d.plans);
   return (
     <>
       <div className="training">
@@ -1507,21 +1766,50 @@ export function Train({ d, today, entry, commit, start, children }: Props) {
             Generate workout
           </button>
         </div>
-        <div className={plan ? "planGrid" : ""}>
-          {plan && (
-            <div>
-              <Calendar
-                anchor={anchor}
-                key={plan.id}
-                d={d}
-                today={today}
-                plan={plan}
-                preview={false}
-                open={select}
-                change={change}
-              />
-            </div>
-          )}
+        {notice && (
+          <div className="trainRow calendarNotice" role="status">
+            <span>{notice.message}</span>
+            {undoable && (
+              <button
+                className="link"
+                onClick={() => {
+                  commit(undo.before);
+                  feedback({ message: "Restored" });
+                }}
+              >
+                Undo
+              </button>
+            )}
+            <button
+              className="icon"
+              aria-label="Dismiss notice"
+              onClick={() => feedback(undefined)}
+            >
+              ×
+            </button>
+          </div>
+        )}
+        <div className="planGrid">
+          <div>
+            <button
+              className="primary wide scheduleButton"
+              onClick={() => setup({ day: today })}
+            >
+              <CalendarDays size={18} />
+              Schedule workout
+            </button>
+            <Calendar
+              anchor={anchor}
+              key={(plan?.id ?? "manual") + anchor}
+              add={(day) => setup({ day })}
+              d={d}
+              today={today}
+              plan={plan}
+              preview={false}
+              open={select}
+              change={change}
+            />
+          </div>
           <div>
             <section className="panel trainCard">
               <div className="kicker">
@@ -1550,6 +1838,51 @@ export function Train({ d, today, entry, commit, start, children }: Props) {
                 {plan ? "Edit training plan" : "Build my plan"}
                 <ArrowRight />
               </button>
+              {current &&
+                (finish ? (
+                  <div className="confirmRemoval">
+                    <h3>End generated plan?</h3>
+                    <small>
+                      {
+                        current.slots.filter(
+                          (s) => s.day >= today && !done(d, s),
+                        ).length
+                      }{" "}
+                      remaining generated dates will be cleared. Your manual
+                      dates, history, routines and weekly goal stay saved.
+                    </small>
+                    {!endingPatch && (
+                      <p className="warning">
+                        Finish or discard the active planned workout first.
+                      </p>
+                    )}
+                    <button
+                      className="danger wide"
+                      disabled={!endingPatch}
+                      onClick={() => {
+                        if (endingPatch)
+                          apply(
+                            endingPatch,
+                            today,
+                            "Generated plan ended",
+                            true,
+                          );
+                      }}
+                    >
+                      Confirm end plan
+                    </button>
+                    <button
+                      className="secondary wide"
+                      onClick={() => ending(false)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button className="danger wide" onClick={() => ending(true)}>
+                    End generated plan
+                  </button>
+                ))}
               {smaller > 0 && smaller >= fixed(base).length && (
                 <button
                   className="link wide"
@@ -1561,10 +1894,10 @@ export function Train({ d, today, entry, commit, start, children }: Props) {
                   Review a {smaller}-day week
                 </button>
               )}
-              {d.plans && d.plans.length > 1 && (
+              {d.plans && d.plans.length > (current ? 1 : 0) && (
                 <details>
                   <summary>Previous plans</summary>
-                  {d.plans.slice(1).map((old) => (
+                  {d.plans.slice(current ? 1 : 0).map((old) => (
                     <button
                       key={old.id}
                       className="link wide"

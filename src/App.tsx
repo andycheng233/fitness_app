@@ -309,6 +309,9 @@ export default function App({
   const [trainKey, restart] = useState(0);
   const [page, setPage] = useState<Page>(initial.active ? "Workout" : "Today");
   const [modal, show] = useState<Modal>(null);
+  const [calendarEditor, returnToSchedule] = useState<{
+    accept: (r: Routine) => void;
+  }>();
   const [editor, edit] = useState<Routine | null>(null),
     [selected, pick] = useState<Routine | null>(null);
   const [detail, view] = useState<Session | null>(null),
@@ -451,7 +454,7 @@ export default function App({
     }
     const s: Session = {
       id: id(),
-      unit: d.unit,
+      unit: r?.slotId && !("end" in r) ? r.unit : d.unit,
       start: Date.now(),
       end: 0,
       restEnd: 0,
@@ -509,9 +512,18 @@ export default function App({
     });
     go("Editor");
   }
+  function closeScheduleEditor(r?: Routine) {
+    if (r) calendarEditor?.accept(r);
+    returnToSchedule(undefined);
+    edit(null);
+    close();
+    setPage("Routines");
+    top();
+  }
   function saveRoutine() {
     if (!editor?.name.trim() || !editor.blocks.length) return;
     const r = { ...editor, name: editor.name.trim() };
+    if (calendarEditor) return closeScheduleEditor(r);
     commit({ routines: [r, ...d.routines.filter((x) => x.id !== r.id)] });
     edit(null);
     go("Routines");
@@ -983,7 +995,7 @@ export default function App({
             }
             onClick={() => (editing ? saveRoutine() : show("Finish workout"))}
           >
-            {editing ? "Save" : "Finish"}
+            {editing ? (calendarEditor ? "Continue" : "Save") : "Finish"}
           </button>
         </div>
         <input
@@ -1081,6 +1093,14 @@ export default function App({
             {h ? "Save as routine" : "Edit"}
           </button>
         </div>
+        {!h && (
+          <button
+            className="secondary wide"
+            onClick={() => go("Routines", { routine: r })}
+          >
+            Schedule
+          </button>
+        )}
         {r.blocks.map((b, i) => (
           <section className="panel recap" key={i}>
             <h3>{b.name}</h3>
@@ -1271,6 +1291,7 @@ export default function App({
             {button(
               "Discard changes",
               () => {
+                if (calendarEditor) return closeScheduleEditor();
                 edit(null);
                 go("Routines");
               },
@@ -1333,7 +1354,7 @@ export default function App({
                 , including any open workout, with{" "}
                 {plural(backup.history.length, "workout")} and{" "}
                 {plural(backup.routines.length, "routine")}, including the
-                backup’s training plans, nutrition and water logs?
+                backup’s calendar, training plans, nutrition and water logs?
               </p>
               {button(
                 "Replace local data",
@@ -1341,6 +1362,7 @@ export default function App({
                   commit({
                     ...backup,
                     plans: backup.plans ?? [],
+                    calendar: backup.calendar ?? {},
                     nutrition: backup.nutrition ?? emptyNutrition(),
                   });
                   go(backup.active ? "Workout" : "Today");
@@ -1538,17 +1560,23 @@ export default function App({
           </button>
         )}
         {page === "Today" && home()}
-        {page === "Routines" && (
-          <Train
-            key={trainKey}
-            entry={entry}
-            d={d}
-            today={today}
-            start={start}
-            commit={commit}
-          >
-            {routines()}
-          </Train>
+        {(page === "Routines" || (editing && calendarEditor)) && (
+          <div hidden={editing}>
+            <Train
+              editWorkout={(r, accept) => {
+                returnToSchedule({ accept });
+                openEditor(r, true);
+              }}
+              key={trainKey}
+              entry={entry}
+              d={d}
+              today={today}
+              start={start}
+              commit={commit}
+            >
+              {routines()}
+            </Train>
+          </div>
         )}
         {page === "History" && history()}
         {page === "Food" && (

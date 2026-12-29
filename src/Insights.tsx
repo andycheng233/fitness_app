@@ -1,3 +1,4 @@
+import { activePlan, weekEvents } from "./calendar";
 import { useState } from "react";
 import { ChartColumn, ChevronLeft, ChevronRight, Scan } from "lucide-react";
 import { type Data, records } from "./model";
@@ -111,7 +112,7 @@ function MuscleMap({ d, today }: { d: Data; today: string }) {
   const elapsed = last[active]
     ? (Date.parse(today) - Date.parse(last[active])) / 86400000
     : null;
-  const priority = d.plans?.[0]?.p.focus ?? [];
+  const priority = activePlan(d)?.p.focus ?? [];
   return (
     <div className="panel trainCard">
       <div className="trainRow">
@@ -210,10 +211,12 @@ function Review({
     ),
   ];
   const plan = d.plans?.find(
-    (p) => p.start <= shift(week, 6) && shift(p.start, p.p.weeks * 7) > week,
+    (p) =>
+      (!p.endedOn || p.endedOn > week) &&
+      p.start <= shift(week, 6) &&
+      shift(p.start, p.p.weeks * 7) > week,
   );
-  const scheduled =
-    plan?.slots.filter((s) => monday(s.day) === week && !s.skipped) ?? [];
+  const scheduled = weekEvents(d, week);
   const completed = scheduled.filter((s) =>
     d.history.some((h) => h.slotId === s.id),
   ).length;

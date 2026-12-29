@@ -2,7 +2,7 @@
 
 [Open the workout log](https://andycheng233.github.io/fitness_app/) · [Development plan](fitness-app-plan.md)
 
-A phone-first offline workout logger. Phase 1 uses React, TypeScript, Vite, Dexie and IndexedDB. Phase 2 adds optional Supabase accounts, private log sync, goals and progress charts. Phase 3 adds adaptive training plans, workout suggestions, a muscle map and weekly reviews. Phase 4 adds a food diary, USDA search, recipes, water tracking and nutrition trends.
+A phone-first offline workout logger. Phase 1 uses React, TypeScript, Vite, Dexie and IndexedDB. Phase 2 adds optional Supabase accounts, private log sync, goals and progress charts. Phase 3 adds adaptive training plans, workout suggestions, a muscle map and weekly reviews. Phase 4 adds a food diary, USDA search, recipes, water tracking and nutrition trends. Phase 4.5 adds a workout calendar, manual and repeating sessions, and controls to remove workouts or end a generated plan.
 
 ## Install
 
@@ -20,6 +20,7 @@ Device-only data can be lost when clearing site data, uninstalling or through st
 - [Phase 2 · Accounts, sync, progress and consistency](docs/phase-2.md)
 - [Phase 3 · Adaptive training](docs/phase-3.md)
 - [Phase 4 · Food and water](docs/phase-4.md)
+- [Phase 4.5 · Manual workouts and calendar controls](docs/phase-4.5.md)
 
 Every completed phase gets a Markdown file in docs/ and an entry here. Include the date, changes, migration steps, verification results and any outstanding checks. Keep personal logs, credentials and exports out of the repository.
 

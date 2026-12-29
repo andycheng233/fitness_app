@@ -269,7 +269,7 @@ test("missed session, future changes, skips and restored backup", async ({
   await expect(
     p.locator(".scheduleDay").filter({ hasText: "20 min" }),
   ).toHaveCount(2);
-  await p.locator("button.scheduleDay").first().click();
+  await p.locator("button.scheduleDay.occupied").first().click();
   await p.getByText("Reschedule or skip").click();
   await tap(p, "Skip session");
   await expect(p.getByText("Skipped")).toBeVisible();

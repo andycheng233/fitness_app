@@ -243,6 +243,13 @@ test("account setup, offline edits and reconnect on two devices", async ({
     await expect(button(second, /Rest logged/)).toBeVisible();
     await expect(button(second, "Review workout")).toBeVisible();
     await context.setOffline(true);
+    await nav(p, "Train");
+    await tap(p, "Schedule workout");
+    await p
+      .getByLabel("Workout date", { exact: true })
+      .fill(shift(dayKey(Date.now()), 42));
+    await tap(p, "Mark as rest day");
+    await tap(p, "Schedule rest day");
     await nav(p, "Food");
     await tap(p, "Add to Lunch");
     await tap(p, "Quick calories");
@@ -252,6 +259,13 @@ test("account setup, offline edits and reconnect on two devices", async ({
     await tap(p, /Weigh in/);
     await p.getByLabel("Body weight", { exact: true }).fill("151");
     await tap(p, "Save weight");
+    await nav(second, "Train");
+    await tap(second, "Schedule workout");
+    await second
+      .getByLabel("Workout date", { exact: true })
+      .fill(shift(dayKey(Date.now()), 43));
+    await tap(second, "Mark as rest day");
+    await tap(second, "Schedule rest day");
     await nav(second, "Food");
     await tap(second, "+250 ml");
     await nav(second, "Today");
@@ -268,6 +282,12 @@ test("account setup, offline edits and reconnect on two devices", async ({
     await expect(p.locator(".todayFood")).toContainText("250 ml");
     expect(Object.keys(row.payload.nutrition.entries)).toHaveLength(1);
     expect(Object.keys(row.payload.nutrition.drinks)).toHaveLength(1);
+    expect(Object.keys(row.payload.calendar)).toHaveLength(2);
+    await nav(second, "Train");
+    for (let i = 0; i < 6; i++) await tap(second, "Next week");
+    await expect(
+      second.locator(".calendarPanel").getByText("Reserved · Rest"),
+    ).toHaveCount(2);
     await context.setOffline(true);
     await nav(p, "Progress");
     await tap(p, "Weigh in");

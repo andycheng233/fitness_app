@@ -1,0 +1,205 @@
+.training .calendarTop,
+.manualRepeat,
+.manual .checkLine:not(.secondary),
+.manual .chooseSource button,
+.calendarActions,
+.setTargets {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.training .calendarTop {
+  justify-content: space-between;
+  min-height: 32px;
+}
+.training .calendarTop .kicker {
+  margin: 0;
+}
+.training .scheduleButton {
+  margin: 0;
+}
+.training .calendarPanel .scheduleDay {
+  min-height: 69px;
+}
+.training .calendarPanel button.scheduleDay.muted {
+  color: #a7acb1;
+  font-weight: 500;
+}
+.calendarPanel button.scheduleDay.muted svg {
+  color: var(--lime);
+}
+.training .calendarPanel .currentDay {
+  background: #c3f94d07;
+}
+.training .calendarPanel .scheduleDay:disabled {
+  opacity: 0.75;
+}
+.calendarPanel .scheduleDay.occupied > div:nth-child(2) {
+  color: white;
+  font-size: 16px;
+}
+.calendarPanel .scheduleDay > div:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+.training .calendarPanel .weekTitle {
+  flex: 1;
+  min-width: 0;
+}
+.training .calendarPanel .weekTitle small {
+  font-size: 13px;
+}
+.training .calendarPanel .weekTitle h2 {
+  font-size: clamp(17px, 4.6vw, 21px);
+}
+.training .calendarNotice {
+  background: #28321d;
+  color: var(--lime);
+  border: 1px solid #475636;
+  padding: 8px 12px 8px 18px;
+  border-radius: 15px;
+}
+.calendarNotice span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.calendarNotice button {
+  font-size: 15px;
+}
+.calendarNotice .icon {
+  font-size: 23px;
+}
+.training .calendarActions {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 10px 0;
+}
+.calendarActions > .danger.wide {
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+}
+.training .confirmRemoval {
+  background: #2a2121;
+  width: 100%;
+  padding: 14px;
+  border-radius: 16px;
+  margin-top: 12px;
+}
+.training .confirmRemoval h3 {
+  margin: 0;
+}
+.training .dateConflicts {
+  margin-top: 12px;
+  padding: 14px;
+  background: #332b21;
+  color: #ffd089;
+  border-radius: 12px;
+}
+.training .dateConflicts small {
+  color: #e5d6bc;
+}
+.training .manualRepeat,
+.manual .chooseSource button {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 12px 0;
+  min-height: 56px;
+  border-top: 1px solid var(--line);
+}
+.manualRepeat span {
+  margin-left: auto;
+  border-radius: 22px;
+  background: #323638;
+  padding: 7px 14px;
+  font-size: 14px;
+}
+.manualRepeat[aria-pressed="true"] span {
+  color: #161a0d;
+  background: var(--lime);
+}
+.manual .chooseSource button svg:first-child {
+  color: var(--lime);
+}
+.manual .chooseSource button svg:last-child {
+  margin-left: auto;
+}
+.training .trainCard.chooseSource h3 {
+  margin: 0 0 16px;
+}
+.manual .savedChoices {
+  background: #292c30;
+  border-radius: 14px;
+  padding: 0 16px;
+}
+.manual .savedChoices button {
+  border-color: #383c41;
+  overflow-wrap: anywhere;
+}
+.manual .checkLine:not(.secondary) {
+  cursor: pointer;
+}
+.manual .checkLine input:not([hidden]) {
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+  accent-color: var(--lime);
+  margin: 0;
+}
+.manual .setTargets {
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.manual .setTargets span {
+  background: #2d3034;
+  padding: 7px 11px;
+  border-radius: 10px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.manual .manualBlock {
+  border-top: 1px solid var(--line);
+  padding: 15px 0;
+}
+.manual .manualBlock:last-child {
+  padding-bottom: 0;
+}
+.training .manualContents .manualBlock h3 {
+  margin: 0;
+}
+.training.manual .wide + small {
+  margin: 12px 0;
+}
+.manual input[type="date"] {
+  appearance: none;
+  display: block;
+  min-height: 46px;
+}
+@media (max-width: 390px) {
+  .training .calendarActions button {
+    font-size: 13px;
+  }
+  .training .calendarPanel .trainRow {
+    gap: 3px;
+  }
+  .training .calendarPanel .weekTitle small {
+    font-size: 12px;
+  }
+  .training .calendarPanel .scheduleDay {
+    gap: 10px;
+  }
+}
+.training.manual .choices.compact {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.training.manual .choices.compact button {
+  padding: 4px 0;
+  font-size: clamp(11px, 3.2vw, 14px);
+  min-width: 0;
+  min-height: 42px;
+}
