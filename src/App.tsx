@@ -1,3 +1,10 @@
+import "./friends.css";
+import { lazy, Suspense } from "react";
+const Friends = lazy(() =>
+  import("./Friends").then((m) => ({ default: m.Friends })),
+);
+import { useClub, alerts, captureInvite } from "./social";
+import { Users, Bell } from "lucide-react";
 import { emptyNutrition } from "./nutrition";
 import { FoodDiary, FoodToday, type FoodPage } from "./Food";
 import { Train, TodayPlan, type Entry } from "./Train";
@@ -71,6 +78,7 @@ import { dayKey, loggedDay, consistency } from "./stats";
 import Art from "./Art";
 
 type Page =
+  | "Friends"
   | "Today"
   | "Routines"
   | "Food"
@@ -105,6 +113,7 @@ const tabs = [
   ["Food", Utensils],
   ["History", History],
   ["Progress", ChartNoAxesCombined],
+  ["Friends", Users],
 ] as const;
 const date = (t: number, full = false) =>
   new Date(t).toLocaleDateString("en-US", {
@@ -307,7 +316,10 @@ export default function App({
   const [foodPage, setFoodPage] = useState<FoodPage>("diary");
   const [foodKey, resetFood] = useState(0);
   const [trainKey, restart] = useState(0);
-  const [page, setPage] = useState<Page>(initial.active ? "Workout" : "Today");
+  const [invitation, invite] = useState(captureInvite);
+  const [page, setPage] = useState<Page>(
+    initial.active ? "Workout" : invitation ? "Friends" : "Today",
+  );
   const [modal, show] = useState<Modal>(null);
   const [calendarEditor, returnToSchedule] = useState<{
     accept: (r: Routine) => void;
@@ -324,6 +336,19 @@ export default function App({
     [now, tick] = useState(Date.now);
   const [ready, offline] = useState(false);
   const [online, network] = useState(navigator.onLine);
+  const club = useClub(account?.uid, page === "Friends", online, d.revision);
+  const updates = club.state?.me ? alerts(club.state, now) : [];
+  useEffect(() => {
+    const receive = () => {
+      const token = captureInvite();
+      if (token) {
+        invite(token);
+        if (page !== "Workout" && page !== "Editor") go("Friends");
+      }
+    };
+    window.addEventListener("hashchange", receive);
+    return () => window.removeEventListener("hashchange", receive);
+  }, [page]);
   const active = d.active,
     editing = page === "Editor",
     draft = editing ? editor : active;
@@ -461,7 +486,11 @@ export default function App({
       name: r?.name || title(),
       notes: "",
       ...(r?.slotId && !("end" in r)
-        ? { slotId: r.slotId, ...(r.checkIn ? { checkIn: r.checkIn } : {}) }
+        ? {
+            slotId: r.slotId,
+            ...(r.eventId ? { eventId: r.eventId } : {}),
+            ...(r.checkIn ? { checkIn: r.checkIn } : {}),
+          }
         : {}),
       blocks: r
         ? r.blocks.map((b) => {
@@ -505,6 +534,7 @@ export default function App({
       id: r && !copy ? r.id : id(),
       name,
       unit,
+      ...(r?.eventId && !("end" in r) ? { eventId: r.eventId } : {}),
       blocks: blocks.map((b) => ({
         ...b,
         sets: b.sets.map((s) => ({ ...s, done: false })),
@@ -574,6 +604,9 @@ export default function App({
           onClick={() => go(name)}
         >
           <Icon size={20} />
+          {name === "Friends" && (updates.length > 0 || invitation) && (
+            <i className="socialDot" />
+          )}
           {name === "Routines" ? "Train" : name}
         </button>
       ))}
@@ -765,6 +798,14 @@ export default function App({
             </div>
           </section>
         </div>
+        {updates.length > 0 && (
+          <button className="clubBanner" onClick={() => go("Friends")}>
+            <Bell size={17} />
+            {updates[0]}
+            {updates.length > 1 ? " +" + (updates.length - 1) : ""}
+            <ChevronRight size={16} />
+          </button>
+        )}
         <TodayPlan d={d} today={today} open={(v) => go("Routines", v)} />
         <QuickStats
           d={d}
@@ -1577,6 +1618,23 @@ export default function App({
               {routines()}
             </Train>
           </div>
+        )}
+        {page === "Friends" && (
+          <Suspense fallback={<p>Loading Friends…</p>}>
+            <Friends
+              club={club}
+              signed={!!account}
+              online={online}
+              login={() => show("Account")}
+              d={d}
+              today={today}
+              updates={updates}
+              invitation={invitation}
+              dismiss={() => invite("")}
+              commit={commit}
+              train={() => go("Routines")}
+            />
+          </Suspense>
         )}
         {page === "History" && history()}
         {page === "Food" && (

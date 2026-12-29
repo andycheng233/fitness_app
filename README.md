@@ -2,7 +2,7 @@
 
 [Open the workout log](https://andycheng233.github.io/fitness_app/) · [Development plan](fitness-app-plan.md)
 
-A phone-first offline workout logger. Phase 1 uses React, TypeScript, Vite, Dexie and IndexedDB. Phase 2 adds optional Supabase accounts, private log sync, goals and progress charts. Phase 3 adds adaptive training plans, workout suggestions, a muscle map and weekly reviews. Phase 4 adds a food diary, USDA search, recipes, water tracking and nutrition trends. Phase 4.5 adds a workout calendar, manual and repeating sessions, and controls to remove workouts or end a generated plan.
+A phone-first offline workout logger. Phase 1 uses React, TypeScript, Vite, Dexie and IndexedDB. Phase 2 adds optional Supabase accounts, private log sync, goals and progress charts. Phase 3 adds adaptive training plans, workout suggestions, a muscle map and weekly reviews. Phase 4 adds a food diary, USDA search, recipes, water tracking and nutrition trends. Phase 4.5 adds a workout calendar, manual and repeating sessions, and controls to remove workouts or end a generated plan. Phase 5 adds private profiles, friend invitations, shared summaries, group workouts, challenges and in-app reminders.
 
 ## Install
 
@@ -21,6 +21,7 @@ Device-only data can be lost when clearing site data, uninstalling or through st
 - [Phase 3 · Adaptive training](docs/phase-3.md)
 - [Phase 4 · Food and water](docs/phase-4.md)
 - [Phase 4.5 · Manual workouts and calendar controls](docs/phase-4.5.md)
+- [Phase 5 · Friends, group workouts and challenges](docs/phase-5.md)
 
 Every completed phase gets a Markdown file in docs/ and an entry here. Include the date, changes, migration steps, verification results and any outstanding checks. Keep personal logs, credentials and exports out of the repository.
 
@@ -35,4 +36,4 @@ Only the contents of dist and a .nojekyll file belong at the root of the gh-page
 
 ## Supabase
 
-The production database already has the migration in supabase/001_log.sql. For another deployment, apply that migration to a fresh Supabase project, configure the app URL in Auth, and replace the public URL and publishable key in src/config.ts. Never include a service key in the client. The default email service is restricted to project team addresses.
+The production database has the migrations in supabase/001_log.sql, supabase/002_friends.sql and supabase/003_event_index.sql. For another deployment, apply those files in order to a fresh Supabase project, configure the app URL in Auth, and replace the public URL and publishable key in src/config.ts. Never include a service key in the client. The default email service is restricted to project team addresses.

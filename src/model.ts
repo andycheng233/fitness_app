@@ -24,6 +24,7 @@ export type Block = Exercise & {
   note: string;
 };
 export type Routine = {
+  eventId?: string;
   slotId?: string;
   checkIn?: CheckIn;
   id: string;
@@ -334,6 +335,7 @@ export function validateBackup(raw: unknown): Data {
   const routine = (r: Routine, finished = false) =>
     str(r.id) &&
     str(r.name) &&
+    (r.eventId === undefined || str(r.eventId)) &&
     (r.slotId === undefined || str(r.slotId)) &&
     (r.checkIn === undefined ||
       [

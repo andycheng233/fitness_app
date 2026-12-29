@@ -96,6 +96,7 @@ export function repeatDates(start: string, until: string, weekdays: string[]) {
 export function snapshot(r: Routine): Routine {
   return {
     id: r.id,
+    ...(r.eventId ? { eventId: r.eventId } : {}),
     name: r.name,
     unit: r.unit,
     blocks: r.blocks.map(({ name, group, mode, note, sets }) => ({
@@ -172,7 +173,9 @@ export function arrange(d: Data, request: Booking) {
     };
   });
   const patch: Change = { ...updates, calendar };
-  if (workout && copy)
-    patch.routines = [{ ...snapshot(workout), id: id() }, ...d.routines];
+  if (workout && copy) {
+    const { eventId, ...template } = snapshot(workout);
+    patch.routines = [{ ...template, id: id() }, ...d.routines];
+  }
   return { patch, conflicts, slots };
 }

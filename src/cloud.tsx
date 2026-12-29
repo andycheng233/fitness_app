@@ -15,7 +15,7 @@ import {
 import { merge, Conflict, sameLog } from "./merge";
 import App from "./App";
 
-const supabase = createClient(projectURL, publicKey, {
+export const supabase = createClient(projectURL, publicKey, {
   auth: {
     storageKey: "tempo-auth-v1",
     flowType: "pkce",

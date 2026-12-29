@@ -1,6 +1,6 @@
 {
   "name": "tempo-workout-log",
-  "version": "0.4.5",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "playwright test",
-    "test:db": "node tests/database.mjs"
+    "test:db": "node tests/database.mjs && node tests/social-db.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.2.0",

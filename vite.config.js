@@ -6,7 +6,12 @@ export default defineConfig({
   base: "./",
   build: {
     rollupOptions: {
-      output: { manualChunks: { supabase: ["@supabase/supabase-js"] } },
+      output: {
+        manualChunks: {
+          react: ["react", "react-dom"],
+          supabase: ["@supabase/supabase-js"],
+        },
+      },
     },
   },
   plugins: [

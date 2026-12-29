@@ -1,0 +1,416 @@
+.head nav button {
+  position: relative;
+}
+.socialDot {
+  position: absolute;
+  top: 6px;
+  right: 3px;
+  background: var(--lime);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+@media (min-width: 651px) {
+  .head nav {
+    margin-right: 0;
+    gap: clamp(8px, 1.6vw, 26px);
+  }
+  .head nav button {
+    padding: 0 4px;
+    gap: 6px;
+  }
+}
+@media (min-width: 651px) and (max-width: 970px) {
+  .head nav button {
+    flex-direction: column;
+    font-size: 12px;
+  }
+  .head nav {
+    gap: 8px;
+  }
+  .head .brand {
+    font-size: 26px;
+  }
+}
+@media (max-width: 650px) {
+  .head nav {
+    gap: 0;
+  }
+  .head nav button {
+    padding: 0;
+    min-width: 0;
+    font-size: clamp(10px, 2.8vw, 12px);
+  }
+}
+.club {
+  width: min(100%, 680px);
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.club fieldset {
+  padding: 0;
+  border: none;
+  margin: 0;
+  min-width: 0;
+}
+.clubHead,
+.clubRow,
+.person,
+.clubTitle,
+.clubWeek,
+.clubIntro,
+.clubAlert,
+.clubToast,
+.privateLine,
+.response,
+.clubFoot,
+.clubRank,
+.eventTime,
+.clubBanner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.clubHead,
+.clubRow,
+.clubWeek,
+.clubAlert,
+.response {
+  justify-content: space-between;
+}
+.clubRow {
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 14px;
+}
+.clubHead {
+  min-height: 46px;
+  margin-bottom: 16px;
+}
+.clubCard,
+.clubIntro,
+.clubWeek {
+  padding: clamp(16px, 4.4vw, 24px);
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 20px;
+  margin: 14px 0;
+}
+.clubCard h3,
+.clubCard h2 {
+  margin-bottom: 8px;
+}
+.clubCard label {
+  margin: 14px 0 8px;
+}
+.clubCard small {
+  margin: 6px 0 8px;
+}
+.clubCard label.clubCheck,
+.clubCard label.photoPick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  min-height: 42px;
+  margin: 7px 0;
+}
+.clubCard label.photoPick {
+  color: var(--lime);
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+}
+.club .photoPick input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.clubCheck input[type="checkbox"] {
+  width: 21px;
+  height: 21px;
+  accent-color: var(--lime);
+  margin: 0;
+  flex-shrink: 0;
+}
+.clubCard label + small {
+  margin-top: 8px;
+  font-size: 13px;
+}
+.clubCard input,
+.clubCard select,
+.clubCard textarea {
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 7px;
+}
+.clubCard select {
+  text-overflow: ellipsis;
+  padding-right: 24px;
+}
+.clubCard .clubCheck + label.clubCheck {
+  margin-top: 0;
+}
+.clubCard .clubRow button {
+  font-size: 14px;
+}
+.clubIntro,
+.clubWeek {
+  background: linear-gradient(115deg, #c3f94d, #a8df39);
+  border: none;
+  color: #162008;
+}
+.clubIntro h2,
+.clubWeek h2 {
+  font-size: clamp(20px, 5.7vw, 28px);
+}
+.clubIntro p,
+.clubWeek small {
+  margin: 4px 0 0;
+  color: #354719;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.clubMark,
+.face {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.clubMark {
+  background: #101112;
+  color: var(--lime);
+  width: 55px;
+  height: 55px;
+  transform: rotate(-8deg);
+}
+.face {
+  background: #364125;
+  color: var(--lime);
+  width: 42px;
+  height: 42px;
+  border: 1px solid #536137;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  object-fit: cover;
+}
+.person > div {
+  min-width: 0;
+  flex: 1;
+}
+.person small {
+  margin: 2px 0 0;
+}
+.clubWeek {
+  flex-wrap: wrap;
+}
+.clubWeek span,
+.clubTag {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.clubWeek .black {
+  margin: 0;
+  min-height: 44px;
+  font-size: 14px;
+  padding: 0 14px;
+}
+.clubTag {
+  color: var(--lime);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+.person .clubTag {
+  margin: 0;
+}
+.clubTitle {
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -0.5px;
+  margin-bottom: 10px;
+}
+.clubTitle svg,
+.clubEmpty > svg,
+.clubRank > span {
+  color: var(--lime);
+}
+.clubTabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 4px;
+  background: var(--card);
+  border-radius: 14px;
+  gap: 3px;
+}
+.clubTabs button {
+  font-size: 14px;
+  color: #bfc2c5;
+  min-height: 40px;
+}
+.clubTabs button[aria-pressed="true"] {
+  background: #364125;
+  color: var(--lime);
+  border-radius: 11px;
+}
+.clubLine {
+  margin-top: 15px;
+  border-top: 1px solid #37393b;
+  padding-top: 16px;
+}
+.clubLine h4 {
+  margin: 15px 0 8px;
+}
+.privateLine,
+.clubFoot,
+.clubAlert,
+.clubBanner,
+.clubToast {
+  font-size: 14px;
+  border-radius: 13px;
+  padding: 13px;
+}
+.privateLine,
+.clubBanner,
+.clubToast {
+  color: #cef28a;
+  background: #28331a;
+}
+.clubBanner {
+  width: 100%;
+  margin-top: 14px;
+  text-align: left;
+  justify-content: space-between;
+}
+.clubAlert,
+.clubToast {
+  margin: 8px 0 14px;
+  box-shadow: 0 6px 24px #0004;
+}
+.clubToast {
+  position: fixed;
+  z-index: 5;
+  bottom: calc(84px + var(--safe));
+  pointer-events: none;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 88vw;
+}
+.club .cancelEvent {
+  display: flex;
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  width: 100%;
+  font-size: 14px;
+}
+.clubAlert {
+  position: sticky;
+  top: 6px;
+  z-index: 3;
+}
+.clubAlert {
+  background: #442923;
+  color: #ffc5b4;
+}
+.clubRed,
+.club [role="alert"] {
+  color: #ff9b91;
+}
+.clubFoot {
+  justify-content: center;
+  color: var(--dim);
+  font-size: 13px;
+  gap: 6px;
+}
+.clubEmpty {
+  text-align: center;
+  padding: 36px 15px;
+}
+.clubEmpty h2 {
+  margin-top: 10px;
+}
+.storyBody,
+.clubPreview {
+  font-weight: 650;
+  color: white;
+  font-size: 18px;
+  line-height: 1.4;
+  margin: 18px 0 10px;
+}
+.clubPreview,
+.response {
+  background: #25282a;
+  border-radius: 13px;
+  padding: 12px 15px;
+}
+.response {
+  margin-top: 8px;
+  font-size: 14px;
+}
+.response button {
+  min-height: 30px;
+}
+.clubRoutine,
+.clubRoster {
+  margin: 13px 0;
+  padding: 12px 14px;
+  background: #25282a;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.club summary {
+  cursor: pointer;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.clubRank {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+  gap: 8px;
+}
+.clubRank > div {
+  flex: 1;
+  font-size: 14px;
+}
+.clubRank small {
+  margin: 0;
+  font-size: 12px;
+}
+.eventTime {
+  flex-wrap: wrap;
+}
+.eventTime label {
+  flex: 1 1 144px;
+  min-width: 0;
+}
+.eventTime input {
+  appearance: none;
+  min-height: 46px;
+}
+.alertItem {
+  width: 100%;
+  text-align: left;
+  justify-content: space-between;
+}
+@media (max-width: 370px) {
+  .clubTabs button {
+    font-size: 12px;
+  }
+  .clubWeek .black {
+    width: 100%;
+  }
+  .clubMark {
+    width: 42px;
+    height: 42px;
+  }
+  .clubMark svg {
+    width: 26px;
+  }
+}
