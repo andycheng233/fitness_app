@@ -119,6 +119,8 @@ test("weight, rest check-in and goals persist offline", async ({
   await p.getByLabel("Body weight", { exact: true }).fill("165.5");
   await tap(p, "Save weight");
   await expect(p.locator(".graph strong")).toHaveText("165.5 lb");
+  // The chart updates immediately, before the IndexedDB transaction completes.
+  await expect(p.locator(".offline")).toContainText("Saved on device");
   await p.reload();
   await nav(p, "Progress");
   await expect(p.locator(".graph strong")).toHaveText("165.5 lb");

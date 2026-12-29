@@ -25,10 +25,12 @@ Today, Train and the weekly review use the same calendar. A completed workout li
 
 The existing offline log, optional account sync and JSON export include the calendar. Changes on different dates can merge after reconnecting. Conflicting changes to the same booking or competing bookings on one date pause sync for review. Export a backup before resolving conflicts or restoring an older log. An older backup replaces the local calendar along with the rest of the log.
 
-Open each installation online, let the update download, close all Tempo windows and reopen. Check **Settings → Ready offline**. No reinstall, account migration, database change or new paid service is required. Wait for **Synced** before switching devices. Long series store a copy per date and increase the size of the log sent during sync.
+Open each installation online, let the update download, close all Tempo windows and reopen. Check **Settings → Ready offline**. No reinstall, account migration, database change or new paid service is required. When offline, wait for **Saved on device** before closing or refreshing. Wait for **Synced** before switching devices. Long series store a copy per date and increase the size of the log sent during sync.
 
 ## Verification
 
 The production build, 31 automated tests and isolated database policy checks passed locally. The upgrade check loaded a Phase 4 workout, installed the new release, reopened offline and finished the original set. Scheduling tests cover manual creation, repeated weekdays, individual and future edits, conflicts, removal and undo, ending and regenerating a plan, backup restore, offline recovery, weekly totals and reconnecting two simulated devices. Layout checks cover widths from 320 to 1024 pixels.
+
+The published site passed all 31 checks and Chrome reported no installation or manifest errors. The installed site reopened offline. During the first live run, reloading while an offline weight entry was still saving lost that entry. The test now waits for the storage confirmation and passed four additional local runs. Closing during a pending write can still interrupt it.
 
 Browser tests use synthetic workouts and simulated account responses in isolated Chrome profiles. Physical phones and sync across two real signed-in devices remain field checks.
