@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ChartColumn, ChevronLeft, ChevronRight, Scan } from "lucide-react";
 import { type Data, records } from "./model";
 import { muscles } from "./planTypes";
-import { muscle, reducedGoal } from "./planning";
+import { loggedMuscle, reducedGoal } from "./planning";
 import {
   consistency,
   fmt,
@@ -98,7 +98,7 @@ function MuscleMap({ d, today }: { d: Data; today: string }) {
     const day = loggedDay(h);
     if (day > today) continue;
     for (const b of h.blocks) {
-      const m = muscle(b);
+      const m = loggedMuscle(b, d.library);
       const sets = b.sets.filter((r) => r.done && !r.warm);
       if (!m || !sets.length) continue;
       if (!last[m] || day > last[m]) last[m] = day;
@@ -177,8 +177,8 @@ function MuscleMap({ d, today }: { d: Data; today: string }) {
       <small>
         Brighter green means more sets in this period. Counts use one primary
         muscle per mapped exercise. Warm-ups and unmapped activities are
-        omitted. Stars mark your priorities. Use this to compare activity.
-        Recovery varies.
+        omitted. Edit custom groups in Settings → Custom exercises. Stars mark
+        your priorities. Use this to compare activity. Recovery varies.
       </small>
     </div>
   );
@@ -226,7 +226,9 @@ function Review({
       (m) =>
         !list.some((h) =>
           h.blocks.some(
-            (b) => muscle(b) === m && b.sets.some((r) => !r.warm && r.done),
+            (b) =>
+              loggedMuscle(b, d.library) === m &&
+              b.sets.some((r) => !r.warm && r.done),
           ),
         ),
     ) ?? [];

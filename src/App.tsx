@@ -8,7 +8,8 @@ import { Users, Bell } from "lucide-react";
 import { emptyNutrition } from "./nutrition";
 import { FoodDiary, FoodToday, type FoodPage } from "./Food";
 import { Train, TodayPlan, type Entry } from "./Train";
-import { efforts } from "./planTypes";
+import { efforts, muscles } from "./planTypes";
+import { suggestMuscle, muscle } from "./planning";
 import { Login, useCloud, type AccountProps } from "./cloud";
 import type { Snapshot } from "./model";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -95,6 +96,7 @@ type Modal =
   | "Settings"
   | "Add exercise"
   | "Swap exercise"
+  | "Custom exercises"
   | "New exercise"
   | "Exercise options"
   | "Finish workout"
@@ -222,7 +224,14 @@ function ExercisePicker({
         />
       </label>
       <div className="chips">
-        {["All", ...new Set(all.map((e) => e.group))].map((g) => (
+        {[
+          "All",
+          ...new Set([
+            ...catalog.map((e) => e.group),
+            ...(library.length ? ["Custom"] : []),
+            ...library.map((e) => muscle(e) || "Custom"),
+          ]),
+        ].map((g) => (
           <button aria-pressed={filter === g} key={g} onClick={() => pick(g)}>
             {g}
           </button>
@@ -235,7 +244,10 @@ function ExercisePicker({
         {all
           .filter(
             (e) =>
-              (filter === "All" || filter === e.group) &&
+              (filter === "All" ||
+                (library.includes(e)
+                  ? filter === "Custom" || filter === muscle(e)
+                  : filter === e.group)) &&
               e.name.toLowerCase().includes(q.trim().toLowerCase()),
           )
           .map((e) => (
@@ -243,13 +255,80 @@ function ExercisePicker({
               <span>
                 {e.name}
                 <small>
-                  {e.group} · {modes[e.mode]}
+                  {library.includes(e) ? muscle(e) || "Custom" : e.group} ·{" "}
+                  {modes[e.mode]}
                 </small>
               </span>
               <Plus />
             </button>
           ))}
       </div>
+    </>
+  );
+}
+function MuscleSelect({
+  group,
+  onChange,
+  label = "Primary muscle",
+}: {
+  group: string;
+  onChange: (value: string) => void;
+  label?: string;
+}) {
+  return (
+    <label>
+      {label}
+      <select
+        aria-label={label}
+        value={group || "Other"}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        <option value="Other">No muscle group</option>
+        {muscles.map((m) => (
+          <option value={m} key={m}>
+            {m}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+function CustomExercises({
+  library,
+  save,
+}: {
+  library: Exercise[];
+  save: (library: Exercise[]) => void;
+}) {
+  const [changes, set] = useState<Record<string, string>>({});
+  return (
+    <>
+      <p>
+        Choose one primary muscle per exercise. Changes apply to past and future
+        working sets. Warm-ups are excluded.
+      </p>
+      {library.map((e) => (
+        <MuscleSelect
+          key={e.name}
+          label={e.name}
+          group={Object.hasOwn(changes, e.name) ? changes[e.name] : muscle(e)}
+          onChange={(value) => set({ ...changes, [e.name]: value })}
+        />
+      ))}
+      <button
+        className="primary wide"
+        onClick={() =>
+          save(
+            library.map((e) =>
+              Object.hasOwn(changes, e.name)
+                ? { ...e, group: changes[e.name] }
+                : e,
+            ),
+          )
+        }
+      >
+        Save muscle groups
+      </button>
     </>
   );
 }
@@ -264,6 +343,8 @@ function NewExercise({
 }) {
   const [n, set] = useState(name),
     [mode, pick] = useState<Mode>("lift");
+  const [choice, assign] = useState<string>();
+  const group = choice ?? suggestMuscle(n);
   const dup = [...catalog, ...library].some(
     (e) => e.name.toLowerCase() === n.trim().toLowerCase(),
   );
@@ -271,7 +352,8 @@ function NewExercise({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (!dup && n.trim()) add({ name: n.trim(), mode, group: "Custom" });
+        if (!dup && n.trim())
+          add({ name: n.trim(), mode, group: group || "Other" });
       }}
     >
       <label>
@@ -295,6 +377,15 @@ function NewExercise({
           ))}
         </select>
       </label>
+      <MuscleSelect group={group} onChange={assign} />
+      <small>
+        {choice === undefined && group
+          ? "Suggested from the exercise name. "
+          : ""}
+        {group && group !== "Other"
+          ? "Completed working sets count toward this muscle."
+          : "Choose a muscle to include this exercise on the muscle map."}
+      </small>
       <button className="primary wide" disabled={dup || !n.trim()}>
         Create and add
       </button>
@@ -393,8 +484,7 @@ export default function App({
   }, [notice]);
   function commit(patch: Partial<Data>, base?: Snapshot) {
     const next = {
-      ...current.current,
-      ...patch,
+      ...(base ? (patch as Data) : { ...current.current, ...patch }),
       revision: current.current.revision + 1,
     };
     setData(next);
@@ -422,7 +512,9 @@ export default function App({
     queue,
     data: d,
     apply: (next, base) => {
+      const acknowledgement = next === current.current;
       commit(next, base);
+      if (acknowledgement) return;
       if (page === "Workout" && !next.active) go("Today");
       if (
         page === "Detail" &&
@@ -1189,6 +1281,17 @@ export default function App({
             }}
           />
         );
+      case "Custom exercises":
+        return (
+          <CustomExercises
+            library={d.library}
+            save={(library) => {
+              commit({ library });
+              close();
+              toast("Muscle groups saved");
+            }}
+          />
+        );
       case "New exercise":
         return (
           <NewExercise
@@ -1498,6 +1601,14 @@ export default function App({
                   {d.tracking.name ? d.tracking.name + " · " : ""}Profile &amp;
                   goals
                 </button>
+                {d.library.length > 0 && (
+                  <button
+                    className="secondary wide"
+                    onClick={() => show("Custom exercises")}
+                  >
+                    Custom exercises
+                  </button>
+                )}
                 {account ? (
                   cloud.controls
                 ) : (

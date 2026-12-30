@@ -304,7 +304,12 @@ export function upgrade(d: Data): Data {
 const db = new Dexie("tempo-workout-v1");
 db.version(1).stores({ state: "key" });
 export type Snapshot = { version: string; payload: Data };
-export type Stored = { key: string; data: Data; base?: Snapshot };
+export type Stored = {
+  key: string;
+  data: Data;
+  base?: Snapshot;
+  pending?: Snapshot;
+};
 const state: Table<Stored, string> = db.table("state");
 export async function read(key = "local"): Promise<Stored> {
   const record = await state.get(key);
@@ -317,7 +322,22 @@ export async function save(data: Data, key = "local", base?: Snapshot) {
       throw Error(
         "Another window edited this log. Reopen the app to see the latest save.",
       );
-    await state.put({ key, data, base: base ?? stored?.base });
+    await state.put({
+      key,
+      data,
+      base: base ?? stored?.base,
+      ...(!base && stored?.pending ? { pending: stored.pending } : {}),
+    });
+  });
+}
+// Record the exact outgoing version before sending it. On a lost response or
+// a reload, a matching server version proves this was our own write.
+export async function rememberUpload(key: string, pending: Snapshot) {
+  await db.transaction("rw", state, async () => {
+    const row = await state.get(key);
+    if (!row || row.data.revision !== pending.payload.revision)
+      throw Error("Another window edited this log.");
+    await state.put({ ...row, pending });
   });
 }
 export async function clearSignedInCache(key: string) {

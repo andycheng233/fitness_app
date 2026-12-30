@@ -89,7 +89,7 @@ test("custom timed routine, warm-up, reorder, swap, kg and deletion", async ({
   await tap(p, "Add exercise");
   await tap(p, "Create custom exercise");
   await p.locator("dialog input").fill("Bag work");
-  await p.locator("dialog select").selectOption("time");
+  await p.getByRole("combobox", { name: "Track" }).selectOption("time");
   await tap(p, "Create and add");
   await field(p, "Duration").fill("90");
   await tap(p, "Add exercise");

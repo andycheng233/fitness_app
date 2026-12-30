@@ -295,6 +295,9 @@ test("account setup, offline edits and reconnect on two devices", async ({
     await tap(p, "Weigh in");
     await p.getByLabel("Body weight", { exact: true }).fill("160");
     await tap(p, "Update weight");
+    await nav(p, "Food");
+    await tap(p, "+250 ml");
+    await nav(p, "Progress");
     await nav(second, "Progress");
     await tap(second, "Weigh in");
     await second.getByLabel("Body weight", { exact: true }).fill("170");
@@ -304,11 +307,14 @@ test("account setup, offline edits and reconnect on two devices", async ({
       .toBe(170);
     await context.setOffline(false);
     await tap(p, /Sync paused/);
-    await tap(p, "Keep cloud log");
-    await tap(p, "Confirm keeping cloud log");
+    await tap(p, "Keep cloud changes");
+    await tap(p, "Confirm keeping cloud changes");
     await expect(p.getByText(/Cloud log/).first()).toBeVisible();
     await tap(p, "Close");
     await expect(p.locator(".graph strong").first()).toHaveText("170 lb");
+    await expect
+      .poll(() => Object.keys(row.payload.nutrition.drinks).length)
+      .toBe(2);
     await tap(second, "Settings");
     await tap(second, "Sign out");
     await expect(button(second, "Sign in or create account")).not.toBeVisible();

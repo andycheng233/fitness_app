@@ -294,6 +294,40 @@ for (const [muscle, list] of Object.entries({
   Core: "Bird Dog|Mountain Climber",
 }))
   for (const name of list.split("|")) primary[name] = muscle;
+// Only suggest a group when the name describes a recognizable movement.
+// A saved assignment (including an explicit opt-out) takes precedence.
+const muscleNames: [RegExp, string][] = [
+  [/\b(hamstrings?|leg curls?|romanian deadlifts?|rdls?)\b/, "Hamstrings"],
+  [/\b(calf|calves)\b/, "Calves"],
+  [/\b(glutes?|hip thrusts?|kickbacks? for glutes)\b/, "Glutes"],
+  [/\b(quads?|squats?|lunges?|leg press|leg extensions?)\b/, "Quads"],
+  [
+    /\b(crunch(es)?|abs?|abdominal|planks?|sit ups?|leg raises?|pallof|core)\b/,
+    "Core",
+  ],
+  [
+    /\b(delts?|deltoids?|shoulders?|lateral raises?|front raises?|overhead press|reverse pec deck|reverse fl(y|ies)|face pulls?)\b/,
+    "Shoulders",
+  ],
+  [/\b(triceps?|push ?downs?|skull ?crushers?)\b/, "Triceps"],
+  [/\b(chest|pecs?|bench press|push ?ups?)\b/, "Chest"],
+  [/\b(back|lats?|pulldowns?|pull ups?|chin ups?|rows?|shrugs?)\b/, "Back"],
+  [
+    /\b(biceps?|hammer curls?|preacher curls?|cable curls?|dumbbell curls?|barbell curls?)\b/,
+    "Biceps",
+  ],
+];
+export function suggestMuscle(name: string) {
+  const normal = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  return muscleNames.find(([match]) => match.test(normal))?.[1] ?? "";
+}
+export function loggedMuscle(e: Exercise, library: Exercise[]) {
+  const entry = library.find((x) => x.name === e.name && x.mode === e.mode);
+  return muscle(entry ?? e);
+}
 export const muscle = (e: Exercise) =>
   Object.hasOwn(primary, e.name)
     ? primary[e.name]
@@ -301,7 +335,9 @@ export const muscle = (e: Exercise) =>
       ? "Quads"
       : muscles.includes(e.group)
         ? e.group
-        : "";
+        : e.group === "Custom"
+          ? suggestMuscle(e.name)
+          : "";
 export function requires(e: Exercise) {
   const n = e.name;
   const requirements: string[] = [];

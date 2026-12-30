@@ -8,6 +8,7 @@ import {
   id,
   initial,
   clearSignedInCache,
+  rememberUpload,
   type Snapshot,
   type Data,
   type Stored,
@@ -40,8 +41,9 @@ async function write(
   uid: string,
   payload: Data,
   version?: string,
+  outgoing = id(),
 ): Promise<Snapshot> {
-  const next = { version: id(), payload };
+  const next = { version: outgoing, payload };
   const table = supabase.from("tempo_logs");
   const query = version
     ? table.update(next).eq("owner_id", uid).eq("version", version)
@@ -386,22 +388,25 @@ export function useCloud({
   data,
   apply,
 }: SyncArgs) {
-  const base = useRef(record.base),
+  const pending = useRef(record.pending),
+    base = useRef(record.base),
     running = useRef(false),
     alive = useRef(true);
   const [status, set] = useState("Checking sync…"),
     [conflict, flag] = useState<Snapshot | null>(null);
+  const [reason, explain] = useState("");
+  const [entryOnly, narrow] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [confirm, ask] = useState<"device" | "cloud" | null>(null);
   const dirty =
     !!account && !!base.current && !sameLog(data, base.current.payload);
-  async function sync(force?: "device" | "cloud") {
+  async function sync(force?: "device" | "cloud", review = false) {
     if (
       !account ||
       !base.current ||
       running.current ||
       !alive.current ||
-      (!force && conflict)
+      (!force && conflict && !review)
     )
       return;
     if (!navigator.onLine) {
@@ -410,19 +415,33 @@ export function useCloud({
     }
     running.current = true;
     setSyncing(true);
-    const local = current.current;
+    let local = current.current;
+    let retry = false;
     try {
       await queue.current;
-      if (!alive.current || current.current !== local) return;
+      if (!alive.current) return;
+      if (current.current !== local) {
+        retry = true;
+        return;
+      }
       // A clean client only needs the version until a peer writes a change.
-      if (!force && sameLog(local, base.current.payload)) {
+      if (
+        !force &&
+        !review &&
+        !pending.current &&
+        sameLog(local, base.current.payload)
+      ) {
         const probe = await supabase
           .from("tempo_logs")
           .select("version")
           .eq("owner_id", account.uid)
           .single();
         if (probe.error) throw probe.error;
-        if (!alive.current || current.current !== local) return;
+        if (!alive.current) return;
+        if (current.current !== local) {
+          retry = true;
+          return;
+        }
         if (probe.data.version === base.current.version) {
           set("Synced");
           return;
@@ -430,44 +449,85 @@ export function useCloud({
       }
       const cloud = await remote(account.uid);
       if (!cloud) throw Error();
-      if (!alive.current || current.current !== local) return;
+      if (!alive.current) return;
+      if (current.current !== local) {
+        retry = true;
+        return;
+      }
       let next: Data;
       try {
         if (force && cloud.version !== conflict?.version) throw new Conflict();
+        const ancestor =
+          pending.current?.version === cloud.version
+            ? pending.current
+            : base.current;
         next =
-          force === "cloud"
-            ? cloud.payload
-            : force === "device"
-              ? local
-              : merge(base.current.payload, local, cloud.payload);
+          force && entryOnly
+            ? merge(ancestor.payload, local, cloud.payload, force)
+            : force === "cloud"
+              ? cloud.payload
+              : force === "device" || ancestor.version === cloud.version
+                ? local
+                : merge(ancestor.payload, local, cloud.payload);
       } catch (e) {
         if (!(e instanceof Conflict)) throw e;
+        narrow(e.entryOnly || (!e.message && entryOnly));
+        explain(
+          e.message ||
+            "The cloud copy changed again. Review the latest version.",
+        );
         flag(cloud);
         ask(null);
         set("Sync paused · conflicting edits");
         return;
       }
-      const ack = sameLog(next, cloud.payload)
-        ? cloud
-        : await write(account.uid, next, cloud.version);
-      if (!alive.current) return;
-      if (local !== current.current) {
-        set("Changes pending");
-        return;
-      }
-      if (base.current.version !== ack.version) {
-        apply(next, ack);
-        await queue.current;
-        base.current = ack;
-      }
+      // Incorporate peer edits BEFORE sending. Later keystrokes now build on
+      // the merged data and cannot undo changes from another device.
       flag(null);
       ask(null);
-      set("Synced");
+      if (
+        cloud.version !== base.current.version ||
+        pending.current ||
+        !sameLog(next, local)
+      ) {
+        apply(next, cloud);
+        local = current.current;
+        await queue.current;
+        base.current = cloud;
+        pending.current = undefined;
+        if (!alive.current) return;
+        if (local !== current.current) {
+          retry = true;
+          return;
+        }
+      }
+      if (!sameLog(local, cloud.payload)) {
+        const sent = { version: id(), payload: local };
+        await rememberUpload(record.key, sent);
+        pending.current = sent;
+        if (!alive.current) return;
+        const ack = await write(
+          account.uid,
+          sent.payload,
+          cloud.version,
+          sent.version,
+        );
+        if (!alive.current) return;
+        // The server accepted 'sent', even if another set was edited during
+        // the request. Save that acknowledgement with the newest local data.
+        apply(current.current, ack);
+        await queue.current;
+        base.current = ack;
+        pending.current = undefined;
+      }
+      retry = !sameLog(current.current, base.current.payload);
+      set(retry ? "Changes pending" : "Synced");
     } catch {
       set("Sync pending · retry online");
     } finally {
       running.current = false;
       setSyncing(false);
+      if (retry && alive.current) void latest.current();
     }
   }
   const latest = useRef(sync);
@@ -521,8 +581,10 @@ export function useCloud({
       {conflict ? (
         <>
           <p>
-            Both devices edited the same data. Export a backup before choosing
-            which entire log to keep. The other version will be replaced.
+            {reason}{" "}
+            {entryOnly
+              ? "Your choice only affects conflicting entries. Other changes from both copies will be kept."
+              : "The schedules cannot be combined safely. Retry first or export a backup before replacing an entire log."}
           </p>
           {confirm ? (
             <>
@@ -530,7 +592,7 @@ export function useCloud({
                 className="danger wide"
                 onClick={() => void sync(confirm)}
               >
-                Confirm keeping {confirm} log
+                Confirm keeping {confirm} {entryOnly ? "changes" : "log"}
               </button>
               <button className="secondary wide" onClick={() => ask(null)}>
                 Cancel
@@ -538,11 +600,26 @@ export function useCloud({
             </>
           ) : (
             <>
-              <button className="secondary wide" onClick={() => ask("cloud")}>
-                Keep cloud log
+              <button
+                className="primary wide"
+                disabled={syncing}
+                onClick={() => void sync(undefined, true)}
+              >
+                Retry sync
               </button>
-              <button className="secondary wide" onClick={() => ask("device")}>
-                Keep device log
+              <button
+                className="secondary wide"
+                disabled={syncing}
+                onClick={() => ask("cloud")}
+              >
+                Keep cloud {entryOnly ? "changes" : "log"}
+              </button>
+              <button
+                className="secondary wide"
+                disabled={syncing}
+                onClick={() => ask("device")}
+              >
+                Keep device {entryOnly ? "changes" : "log"}
               </button>
             </>
           )}

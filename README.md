@@ -22,6 +22,7 @@ Device-only data can be lost when clearing site data, uninstalling or through st
 - [Phase 4 · Food and water](docs/phase-4.md)
 - [Phase 4.5 · Manual workouts and calendar controls](docs/phase-4.5.md)
 - [Phase 5 · Friends, group workouts and challenges](docs/phase-5.md)
+- [Phase 5.1 · Sync reliability and custom exercise tracking](docs/phase-5.1.md)
 
 Every completed phase gets a Markdown file in docs/ and an entry here. Include the date, changes, migration steps, verification results and any outstanding checks. Keep personal logs, credentials and exports out of the repository.
 
