@@ -14,6 +14,7 @@ import {
 import { clock, records, type Data, type Unit } from "./model";
 import {
   consistency,
+  toggleRest,
   fmt,
   inUnit,
   loggedDay,
@@ -193,8 +194,7 @@ export function QuickStats({
   open,
 }: { open: () => void } & Props) {
   const c = consistency(d, today),
-    rests = { ...d.tracking.rests },
-    rest = rests[today];
+    rest = d.tracking.rests[today];
   const points = weightPoints(d.tracking, d.unit),
     w = points.at(-1);
   const latest = d.history[0];
@@ -208,7 +208,11 @@ export function QuickStats({
             <strong>
               {c.daily} day{c.daily === 1 ? "" : "s"}
             </strong>
-            <small>Daily streak</small>
+            <small>
+              {c.daily > 0 && c.restDays.has(today) && !c.days.has(today)
+                ? "Streak held"
+                : "Daily streak"}
+            </small>
           </span>
         </button>
         <button onClick={add}>
@@ -232,11 +236,7 @@ export function QuickStats({
         </button>
         <button
           disabled={!!c.counts[today]}
-          onClick={() => {
-            if (rest) delete rests[today];
-            else rests[today] = true;
-            save({ ...d.tracking, rests });
-          }}
+          onClick={() => save(toggleRest(d.tracking, today))}
         >
           {rest || c.counts[today] ? <Check /> : <Moon />}
           <span>
@@ -387,6 +387,7 @@ const spans = [
   ["All", 0],
 ] as const;
 export function Progress({
+  save,
   train,
   d,
   today,
@@ -398,6 +399,7 @@ export function Progress({
   add: () => void;
   goals: () => void;
   train: () => void;
+  save: (t: Tracking) => void;
 }) {
   const [range, setRange] = useState<number>(30),
     [selected, pick] = useState(""),
@@ -702,7 +704,17 @@ export function Progress({
               return (
                 <button
                   key={k}
-                  aria-label={k + " · " + n + " workouts"}
+                  aria-label={
+                    k +
+                    " · " +
+                    n +
+                    " workouts" +
+                    (t.rests[k]
+                      ? " · Rest logged"
+                      : c.restDays.has(k)
+                        ? " · Planned rest"
+                        : "")
+                  }
                   title={k}
                   disabled={k > today}
                   aria-pressed={k === day}
@@ -713,7 +725,9 @@ export function Progress({
                         ? "trained"
                         : c.days.has(k)
                           ? "logged"
-                          : "empty"
+                          : c.restDays.has(k)
+                            ? "rest"
+                            : "empty"
                   }
                   onClick={() => highlight(k)}
                 />
@@ -723,7 +737,11 @@ export function Progress({
           <small>
             {shortDate(day)} · {c.counts[day] ?? 0} workout
             {c.counts[day] === 1 ? "" : "s"}
-            {t.rests[day] ? " · Rest" : ""}
+            {t.rests[day]
+              ? " · Rest logged"
+              : c.restDays.has(day)
+                ? " · Planned rest"
+                : ""}
             {t.weights[day] ? " · Weigh-in" : ""}
             {Object.values(d.nutrition?.entries ?? {}).some(
               (e) => e.day === day,
@@ -731,15 +749,22 @@ export function Progress({
               ? " · Food"
               : ""}
           </small>
+          {day <= today && !c.counts[day] && (
+            <button className="link" onClick={() => save(toggleRest(t, day))}>
+              <Moon size={16} />
+              {t.rests[day] ? "Undo rest" : "Log rest"} · {shortDate(day)}
+            </button>
+          )}
           <div className="legend">
             <span>Check-in</span>
             <span>Workout</span>
+            <span>Planned rest</span>
             <span>2+ workouts</span>
           </div>
           <small>
-            Each column runs Monday to Sunday. A workout, meal, weigh-in or rest
-            check-in counts once per day. Weekly streaks use completed workouts
-            only.
+            Planned rest holds your streak automatically. A workout, meal,
+            weigh-in or rest check-in adds one day, at most once per date. Only
+            completed workouts count toward weekly goals.
           </small>
           <h4>Milestones · all time</h4>
           <div className="badges">
@@ -762,13 +787,7 @@ export function Progress({
           </small>
           <div className="spread">
             <span>Seven-day streak</span>
-            {[...c.days].some((day) =>
-              Array.from({ length: 7 }, (_, i) =>
-                c.days.has(shift(day, -i)),
-              ).every(Boolean),
-            )
-              ? "Earned"
-              : "In progress"}
+            {c.earnedSeven() ? "Earned" : "In progress"}
           </div>
           <div className="spread">
             <span>First lifting record</span>

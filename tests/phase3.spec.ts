@@ -157,6 +157,8 @@ test("offline plan preview, adaptive workout, review and history", async ({
   p.on("pageerror", (e) => {
     throw e;
   });
+  // Start on Monday so both sessions land in the same calendar week.
+  await p.clock.setFixedTime(new Date("2026-12-28T12:00:00"));
   await p.goto("./");
   await p.waitForFunction(() => !!navigator.serviceWorker.controller);
   await context.setOffline(true);

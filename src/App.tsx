@@ -1760,6 +1760,7 @@ export default function App({
         )}
         {page === "Progress" && (
           <Progress
+            save={(tracking) => commit({ tracking })}
             train={() => go("Routines")}
             d={d}
             today={today}

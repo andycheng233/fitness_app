@@ -244,6 +244,10 @@ input[type="date"] {
 .legend span:nth-child(2):before {
   background: #78a43b;
 }
+.heat [data-status="rest"],
+.legend span:nth-child(3):before {
+  background: #70b9cd;
+}
 .heat [data-status="multi"],
 .legend span:last-child:before {
   background: var(--lime);

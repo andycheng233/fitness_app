@@ -188,6 +188,7 @@ export function schedule(
           ? ["Push", "Pull", "Legs"]
           : ["Full body"];
   const slots: Slot[] = [];
+  const recoveryDays: string[] = [];
   let lift = 0;
 
   const order =
@@ -219,6 +220,11 @@ export function schedule(
       if (next === undefined) break;
       chosen.push(next);
     }
+    // Remember the original recovery dates. Removing a workout later should
+    // leave an open date rather than silently converting it to planned rest.
+    for (let i = 0; i < 7; i++)
+      if (!booked[i] && !chosen.includes(i))
+        recoveryDays.push(shift(start, i + week * 7));
     const free = chosen.filter(
       (i) => !booked[i] && !busy.includes(indices[i]),
     ).length;
@@ -264,7 +270,7 @@ export function schedule(
       });
     }
   }
-  return { id: id(), start, version: 1, p, slots };
+  return { id: id(), start, version: 1, p, slots, recoveryDays };
 }
 export function find(name: string, library: Exercise[]): Exercise {
   return (

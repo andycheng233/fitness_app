@@ -62,6 +62,44 @@ export function validateTracking(t: Tracking) {
   )
     throw Error("Invalid tracking data");
 }
+// Only recovery dates that have arrived can protect a streak. Respect the
+// original window of an archived program and any manual overrides.
+export function scheduledRest(d: Data, today: string) {
+  const rest = new Set<string>();
+  const plans = d.plans ?? [];
+  for (const [i, plan] of plans.entries()) {
+    const until = shift(plan.start, plan.p.weeks * 7);
+    const replacement = plans[i - 1]?.start;
+    const occupied = new Set(plan.slots.map((s) => s.day));
+    // Pre-0.5.2 programs stored their workout dates only.
+    const dates =
+      plan.recoveryDays ??
+      Array.from({ length: plan.p.weeks * 7 }, (_, n) => shift(plan.start, n));
+    for (const day of dates)
+      if (
+        day <= today &&
+        day >= plan.start &&
+        day < until &&
+        (!replacement || day < replacement) &&
+        (!plan.endedOn || day < plan.endedOn) &&
+        !occupied.has(day)
+      )
+        rest.add(day);
+  }
+  // A skipped entry can share a date with its replacement. Apply the live
+  // rest last so a sync that reorders calendar keys cannot change the streak.
+  const manual = Object.values(d.calendar ?? {});
+  for (const a of manual) rest.delete(a.day);
+  for (const a of manual)
+    if (a.day <= today && a.workout === null && !a.skipped) rest.add(a.day);
+  return rest;
+}
+export function toggleRest(t: Tracking, day: string): Tracking {
+  const rests = { ...t.rests };
+  if (rests[day]) delete rests[day];
+  else rests[day] = true;
+  return { ...t, rests };
+}
 export function consistency(d: Data, today: string) {
   const t = d.tracking,
     counts: Record<string, number> = {},
@@ -80,14 +118,21 @@ export function consistency(d: Data, today: string) {
     goals = Object.keys(t.goals).sort().reverse();
   const goalOn = (key: string) =>
     t.goals[goals.find((g) => g <= key) ?? ""] ?? 3;
-  let daily = 0,
-    weekly = 0;
-  for (
-    let s = days.has(today) ? today : shift(today, -1);
-    days.has(s);
-    s = shift(s, -1)
-  )
-    daily++;
+  const restDays = scheduledRest(d, today);
+  // A planned rest without a check-in bridges a gap but earns no extra day.
+  // A meal or explicit check-in on that date counts once, just like training.
+  function streakThrough(end: string, limit = Infinity) {
+    let n = 0;
+    for (let s = end; n < limit; s = shift(s, -1)) {
+      if (days.has(s)) n++;
+      else if (!restDays.has(s)) break;
+    }
+    return n;
+  }
+  const daily = streakThrough(days.has(today) ? today : shift(today, -1));
+  const earnedSeven = () =>
+    [...days].some((day) => day <= today && streakThrough(day, 7) === 7);
+  let weekly = 0;
   const reached = (w: string) => (weeks[w] ?? 0) >= goalOn(w);
   for (
     let s = reached(week) ? week : shift(week, -7);
@@ -97,6 +142,8 @@ export function consistency(d: Data, today: string) {
     weekly++;
   return {
     daily,
+    restDays,
+    earnedSeven,
     weekly,
     counts,
     goal: goalOn(week),

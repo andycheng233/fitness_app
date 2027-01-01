@@ -108,6 +108,7 @@ export type Slot = {
   routine?: string;
 };
 export type Program = {
+  recoveryDays?: string[];
   endedOn?: string;
   id: string;
   version: 1;
@@ -132,7 +133,11 @@ export function validatePlans(plans: Program[] | undefined) {
   if (
     !Array.isArray(plans) ||
     !plans.every(
-      ({ version, id, start, p, slots, endedOn }) =>
+      ({ version, id, start, p, slots, endedOn, recoveryDays }) =>
+        (recoveryDays === undefined ||
+          (Array.isArray(recoveryDays) &&
+            recoveryDays.length <= 84 &&
+            recoveryDays.every(day))) &&
         (endedOn === undefined || day(endedOn)) &&
         version === 1 &&
         str(id) &&

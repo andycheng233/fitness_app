@@ -456,8 +456,8 @@ export function Composer({
             </>
           ) : (
             <small>
-              Reserves the day without logging a check-in. Check in from Today
-              when the date arrives.
+              Your streak stays intact on a planned rest day. Check in to add a
+              day to the streak. Rest does not count as a workout.
             </small>
           )}
           {conflicts.length > 0 && confirmation === token ? (
@@ -586,6 +586,12 @@ export function ManualDetail({
         {dayTitle(item.day)} · {item.series ? "Weekly" : "Manual"}
       </div>
       <h1>{display(item)}</h1>
+      {!r && (
+        <p>
+          Planned rest protects your daily streak automatically. A rest check-in
+          adds one day.
+        </p>
+      )}
       {r && !item.skipped && (
         <>
           <button

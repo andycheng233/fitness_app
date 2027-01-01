@@ -44,7 +44,7 @@ import {
   type Data,
   type Exercise,
 } from "./model";
-import { consistency, monday, shift, shortDate } from "./stats";
+import { consistency, monday, scheduledRest, shift, shortDate } from "./stats";
 import {
   days,
   goals,
@@ -586,6 +586,7 @@ export function TodayPlan({
   const next = list.find((s) => s.day > today && !isRest(s) && !done(d, s));
   const missed = list.some((s) => s.day < today && !isRest(s) && !locked(d, s));
   const review = slot && !isRest(slot) && !locked(d, slot);
+  const recovery = scheduledRest(d, today).has(today);
   const setup = !plan && !slot && !next && !missed;
   return (
     <section className="training">
@@ -601,9 +602,11 @@ export function TodayPlan({
                 describe(slot, p)
               : setup
                 ? "Plan your week"
-                : next
+                : recovery
                   ? "Rest day"
-                  : "Your calendar"}
+                  : next
+                    ? "Open day"
+                    : "Your calendar"}
           </h2>
           <small>
             {slot && !isRest(slot)
@@ -616,6 +619,9 @@ export function TodayPlan({
                   ? "Choose your goals, time and equipment."
                   : "Manage your dates in Train."}
           </small>
+          {recovery && !d.tracking.rests[today] && (
+            <small>Planned rest keeps your streak intact.</small>
+          )}
           {missed && <small>Missed a session? Move or skip it in Train.</small>}
         </div>
         <div className="launchActions">
@@ -780,7 +786,7 @@ function Calendar({
               <div>
                 {s
                   ? describe(s, p)
-                  : day < today || preview
+                  : inPlan && (plan.recoveryDays?.includes(day) ?? true)
                     ? "Rest day"
                     : "Open day"}
                 {s && (
