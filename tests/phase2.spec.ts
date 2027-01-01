@@ -130,6 +130,51 @@ test("weight, rest check-in and goals persist offline", async ({
   await tap(p, "Confirm removal");
   await expect(p.getByText("Track your first reading")).toBeVisible();
 });
+test("Today centers the trophy message between stats and Nutrition, including wrapped records", async ({
+  page: p,
+}) => {
+  await p.goto("./");
+  const d = initial();
+  const workout = lift(dayKey(Date.now()), "155");
+  workout.blocks.push({ ...workout.blocks[0], name: "Incline Dumbbell Press" });
+  d.history = [workout];
+  await tap(p, "Settings");
+  await p.getByLabel("Restore file").setInputFiles({
+    name: "records.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ format: "tempo-1", data: d })),
+  });
+  await tap(p, "Replace local data");
+  const message = p.locator(".recordLine");
+  await expect(message).toBeVisible();
+  await p.evaluate(() => document.fonts.ready.then(() => true));
+  for (const width of [320, 390, 430, 768, 1280]) {
+    await p.setViewportSize({ width, height: 844 });
+    const gaps = await message.evaluate((button) => {
+      const stats = document.querySelector(".quick")!.getBoundingClientRect();
+      const food = document
+        .querySelector(".todayFood")!
+        .getBoundingClientRect();
+      const icon = button.querySelector("svg")!.getBoundingClientRect();
+      const center = icon.top + icon.height / 2;
+      return [center - stats.bottom, food.top - center];
+    });
+    expect(Math.abs(gaps[0] - gaps[1]), String(width)).toBeLessThan(1);
+    expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBe(
+      width,
+    );
+    if (process.env.SCREENSHOTS && width === 390) {
+      await p
+        .getByText("Backup restored", { exact: true })
+        .waitFor({ state: "hidden" });
+      await message.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await p.screenshot({ path: "test-results/trophy.png" });
+    }
+  }
+  await message.click();
+  await expect(p.locator(".score")).toBeVisible();
+});
+
 test("existing log survives upgrade and all phone widths", async ({
   page: p,
 }) => {

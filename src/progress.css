@@ -57,9 +57,16 @@
   overflow-wrap: anywhere;
 }
 .recordLine {
+  display: flex;
+  max-width: 100%;
+  padding-block: 14px;
   font-size: 14px;
   text-align: left;
   overflow-wrap: anywhere;
+}
+/* The record button already provides the gap above Nutrition. */
+.recordLine + .food .todayFood {
+  margin-top: 0;
 }
 .progress {
   max-width: 1050px;

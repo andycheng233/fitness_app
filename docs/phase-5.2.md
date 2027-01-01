@@ -23,3 +23,7 @@ New generated plans remember their initial recovery dates so deleting a workout 
 The streak tests cover two rest days in an eight-day cycle, consecutive rest days, calendar overrides, skipped sessions, plan removal and end dates, old backups, duplicate activity, ordinary missed days and the seven-day milestone. A mobile browser test checks offline logging, reopening and undoing a past rest check-in.
 
 All 42 automated tests passed locally, along with both isolated database suites. The 0.5.1 to 0.5.2 upgrade test preserved an active workout through an offline restart. The weekly review test now starts on a fixed Monday so its two scheduled workouts always fall in the same calendar week. Browser checks used isolated Chrome profiles. A physical phone was not tested.
+
+## Today layout follow-up
+
+The Last workout message has 14 pixels of padding above and below the text. Nutrition keeps its normal top margin when there is no message. An automated browser check verifies the trophy sits midway between the stats and Nutrition cards at widths of 320, 390, 430, 768 and 1280 pixels, including when the message wraps. Tapping it still opens Progress.
